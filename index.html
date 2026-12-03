@@ -93,23 +93,27 @@
 
       <div class="modal-body">
         <section class="pane active" data-pane="profile">
+          <p class="pane-notice"></p>
           <p class="hint">AI가 공고를 평가할 때 그대로 프롬프트에 들어가는 내용입니다.</p>
           <div id="profileFields"></div>
         </section>
 
         <section class="pane" data-pane="hard">
+          <p class="pane-notice"></p>
           <p class="hint">켜져 있는 조건에 해당하는 공고는 <b>제외됨</b> 등급이 되어 추천 목록에서 빠집니다. 공고에 근거가 분명할 때만 적용됩니다.</p>
           <div id="hardRules" class="rule-list"></div>
           <button type="button" class="btn ghost small" data-add="hard">＋ 제외 조건 추가</button>
         </section>
 
         <section class="pane" data-pane="penalty">
+          <p class="pane-notice"></p>
           <p class="hint">해당하면 제외하지 않고 적합도 점수에서 지정한 점수를 빼고, 카드에 경고 배지를 표시합니다.</p>
           <div id="penaltyRules" class="rule-list"></div>
           <button type="button" class="btn ghost small" data-add="penalty">＋ 감점 조건 추가</button>
         </section>
 
         <section class="pane" data-pane="targets">
+          <p class="pane-notice"></p>
           <p class="hint">
             <b>gas</b>: Apps Script가 직접 수집 (사람인 등 정적 페이지) ·
             <b>python</b>: Python 수집기(requests) ·
@@ -120,6 +124,7 @@
         </section>
 
         <section class="pane" data-pane="ops">
+          <p class="pane-notice"></p>
           <p class="hint">새 추천 공고와 수집 이상 경고를 매일 09시·19시에 메일로 보냅니다 (보낼 내용이 있을 때만, 한 번 보낸 공고는 다시 보내지 않음).</p>
           <div id="opsFields"></div>
           <div class="row-actions">

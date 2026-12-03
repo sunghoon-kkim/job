@@ -227,15 +227,21 @@ const GH_DEFAULT_REPO = 'sunghoon-kkim/job';
 
 function ghConf_() {
   const p = PropertiesService.getScriptProperties();
+  // 'https://github.com/owner/repo(.git)' 처럼 주소째 넣어도 owner/repo만 남긴다
+  const repo = String(p.getProperty('GH_REPO') || GH_DEFAULT_REPO).trim()
+    .replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+  const workflow = String(p.getProperty('GH_WORKFLOW') || 'collect.yml').trim().replace(/^.*\//, '');
   return {
-    token: (p.getProperty('GH_TOKEN') || '').trim(),
-    repo: (p.getProperty('GH_REPO') || GH_DEFAULT_REPO).trim(),
-    workflow: (p.getProperty('GH_WORKFLOW') || 'collect.yml').trim(),
+    token: String(p.getProperty('GH_TOKEN') || '').replace(/\s+/g, ''), // 복사할 때 섞인 줄바꿈·공백 제거
+    repo, workflow,
+    problem: !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ? `GH_REPO 값이 'owner/repo' 형식이 아님: "${repo.slice(0, 60)}"`
+      : !/^[A-Za-z0-9_.-]+\.ya?ml$/.test(workflow) ? `GH_WORKFLOW 값이 워크플로 파일 이름이 아님: "${workflow.slice(0, 60)}"` : '',
   };
 }
 
 function ghApi_(path, method, payload) {
   const g = ghConf_();
+  if (g.problem) throw new Error(g.problem);
   const res = UrlFetchApp.fetch(`https://api.github.com/repos/${g.repo}${path}`, {
     method: method || 'get',
     muteHttpExceptions: true,
@@ -250,8 +256,15 @@ function ghApi_(path, method, payload) {
 function dispatchCollector_() {
   const g = ghConf_();
   if (!g.token) return { ok: false, error: '' };
+  if (g.problem) { log_('github 오류', g.problem); return { ok: false, error: g.problem }; }
   try {
-    const r = ghApi_(`/actions/workflows/${encodeURIComponent(g.workflow)}/dispatches`, 'post', { ref: 'main' });
+    let r;
+    try {
+      r = ghApi_(`/actions/workflows/${encodeURIComponent(g.workflow)}/dispatches`, 'post', { ref: 'main' });
+    } catch (e) { // Google 쪽 일시적인 연결 오류('사용할 수 없는 주소' 등)는 한 번 더 시도
+      Utilities.sleep(2000);
+      r = ghApi_(`/actions/workflows/${encodeURIComponent(g.workflow)}/dispatches`, 'post', { ref: 'main' });
+    }
     if (r.code === 204) return { ok: true };
     const hint = r.code === 401 ? '토큰이 틀렸거나 만료됨'
       : r.code === 403 ? '토큰에 Actions 쓰기 권한이 없음'
@@ -260,7 +273,9 @@ function dispatchCollector_() {
     log_('github 오류', `수집기 실행 요청 실패: ${hint} · ${r.text.slice(0, 200)}`);
     return { ok: false, error: hint };
   } catch (e) {
-    return { ok: false, error: String(e && e.message || e).slice(0, 120) };
+    const msg = String(e && e.message || e);
+    log_('github 오류', `수집기 실행 요청 실패 (저장소 ${g.repo}, 워크플로 ${g.workflow}): ${msg.slice(0, 400)}`);
+    return { ok: false, error: msg.slice(0, 200) };
   }
 }
 

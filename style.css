@@ -313,3 +313,10 @@ table.health tr.warn td { color: var(--danger); font-weight: 600; }
   .target-sub { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
   .target-sub input { grid-column: 1 / -1; }
 }
+
+/* 설정 창: 서버 설정이 아직 없을 때(불러오는 중·연결 실패) 기본값 대신 안내만 */
+.pane-notice { display: none; }
+#settingsForm.placeholder .pane:not([data-pane="connect"]) > :not(.pane-notice) { display: none; }
+#settingsForm.placeholder .pane-notice {
+  display: block; padding: 16px; border-radius: var(--radius); background: var(--primary-weak); line-height: 1.6;
+}

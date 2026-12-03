@@ -36,6 +36,22 @@
   // ── API ──────────────────────────────────────────────────────────────────
   const apiUrl = () => (localStorage.getItem(LS_URL) || (window.APP_CONFIG || {}).API_URL || '').trim();
   const apiToken = () => localStorage.getItem(LS_TOKEN) || '';
+  const LS_CACHE = 'jobdash.cache'; // 마지막으로 받은 공고 목록 (다음에 열 때 먼저 보여 주기용, 설정은 담지 않음)
+
+  function saveCache(data) {
+    try {
+      localStorage.setItem(LS_CACHE, JSON.stringify({
+        url: apiUrl(), savedAt: Date.now(), jobs: data.jobs || [], health: data.health || [], serverTime: data.serverTime,
+        settings: data.config ? { regions: data.config.settings.regions } : {}, // 근무지 필터용 최소 정보
+      }));
+    } catch { /* 저장 공간 부족 등은 무시 */ }
+  }
+  function loadCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(LS_CACHE) || 'null');
+      return c && c.url === apiUrl() ? c : null;
+    } catch { return null; }
+  }
 
   async function apiGet(action) {
     const u = new URL(apiUrl());
@@ -79,9 +95,12 @@
       return;
     }
     state.demo = false;
-    if (!quiet) setSync('불러오는 중…');
+    state.loading = true;
+    if (!quiet) setSync(state.fromCache ? `저장된 화면 표시 중 · 새로 불러오는 중…` : '불러오는 중… (처음엔 10초쯤 걸릴 수 있어요)');
     try {
       const data = await apiGet();
+      state.fromCache = false;
+      saveCache(data);
       state.jobs = data.jobs || [];
       state.config = data.config;
       state.queue = data.queue;
@@ -91,7 +110,11 @@
       hideBanner();
       showHealthBanner();
       render();
+      state.loading = false;
+      refreshPlaceholderSettings();
     } catch (err) {
+      state.loading = false;
+      refreshPlaceholderSettings();
       setSync('연결 실패');
       showBanner(`데이터를 불러오지 못했습니다: ${escapeHtml(err.message)}<br>웹앱 URL·API 토큰은 [⚙ 조건 설정 ▸ 연결]에서 확인할 수 있습니다.`, true);
       render();
@@ -193,7 +216,7 @@
     const status = $('#statusFilter').value;
     const hideHidden = $('#hideHidden').checked && status !== '숨김';
     const hideClosed = $('#hideClosed').checked;
-    const preferred = splitList(state.config?.settings?.regions);
+    const preferred = splitList(state.config?.settings?.regions ?? state.cachedRegions);
     return jobs.filter(j => {
       if (!ignoreTab && !inTab(j, state.tab)) return false;
       if (hideHidden && j.status === '숨김') return false;
@@ -463,10 +486,8 @@
 
   // ── 설정 모달 ─────────────────────────────────────────────────────────────
   function openSettings() {
-    state.draftIsPlaceholder = !state.config; // 연결 실패 상태: 실제 설정을 덮어쓰지 않도록 저장 차단
-    state.draft = JSON.parse(JSON.stringify(state.config || demoData().config));
-    renderSettings();
-    if (state.draftIsPlaceholder && !state.demo) $('#settingsTabs [data-pane="connect"]').click();
+    fillSettings();
+    if (state.draftIsPlaceholder && !state.demo && !state.loading) $('#settingsTabs [data-pane="connect"]').click();
     $('#apiUrl').value = apiUrl();
     $('#apiToken').value = apiToken();
     $('#reanalyzeAfterSave').checked = false;
@@ -474,6 +495,25 @@
     $('#queueInfo').textContent = state.demo ? '데모 모드에서는 저장 내용이 이 화면에만 반영됩니다.'
       : q ? `분석 대기 ${q.pending}건 · 3회 실패 ${q.error}건 (Raw 시트의 '메모' 열에서 원인 확인)` : '';
     $('#settings').showModal();
+  }
+
+  /** 설정 창 내용 채우기. 서버 설정이 아직 없으면(불러오는 중·연결 실패) 기본값 대신 안내만 보여 주고 저장을 막는다 */
+  function fillSettings() {
+    state.draftIsPlaceholder = !state.config && !state.demo;
+    state.draft = JSON.parse(JSON.stringify(state.config || demoData().config));
+    renderSettings();
+    const form = $('#settingsForm');
+    form.classList.toggle('placeholder', state.draftIsPlaceholder);
+    const msg = state.loading
+      ? '⏳ 서버에서 내 설정을 불러오는 중입니다… (처음엔 10초쯤 걸릴 수 있어요. 도착하면 여기에 바로 표시됩니다)'
+      : '⚠ 서버 설정을 불러오지 못했습니다. [연결] 탭에서 웹앱 URL·API 토큰을 확인하세요. 설정은 서버(Config 시트)에 그대로 있습니다.';
+    form.querySelectorAll('.pane-notice').forEach(el => { el.textContent = msg; });
+    $('#btnSaveSettings').disabled = state.draftIsPlaceholder;
+  }
+
+  /** 불러오기가 끝났을 때 설정 창이 '불러오는 중'으로 열려 있으면 실제 설정으로 바꾼다 */
+  function refreshPlaceholderSettings() {
+    if ($('#settings').open && state.draftIsPlaceholder) fillSettings();
   }
 
   function renderSettings() {
@@ -838,7 +878,17 @@
 
   bind();
   restoreView();
-  load();
+  // 마지막으로 받은 목록을 먼저 보여 주고(Apps Script 첫 응답은 느림), 새 데이터가 오면 바꾼다
+  const cached = apiUrl() ? loadCache() : null;
+  if (cached) {
+    state.jobs = cached.jobs;
+    state.health = cached.health;
+    state.cachedRegions = (cached.settings || {}).regions || '';
+    state.fromCache = true;
+    render();
+    setSync(`저장된 화면 표시 중 · 새로 불러오는 중…`);
+  }
+  load({ quiet: !!cached });
   const every = Number((window.APP_CONFIG || {}).AUTO_REFRESH_MIN) || 0;
   if (every > 0) setInterval(() => { if (!state.demo && !document.hidden && !$('#settings').open) load({ quiet: true }); }, every * 60000);
 })();
