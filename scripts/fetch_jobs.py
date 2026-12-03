@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-채용공고 자동 수집 + Claude AI 매칭 스크립트
+채용공고 자동 수집 + AI(Gemini 또는 Claude) 매칭 스크립트
 ================================================
 
 흐름: targets.json 대상 수집 → URL 기준 중복 제외 → 새 공고 상세 본문 수집
-      → Claude가 profile.json 기준으로 채점·요약 → data/jobs.json 누적 저장
+      → AI가 profile.json 기준으로 채점·요약 → data/jobs.json 누적 저장
 
 사용법
   python scripts/fetch_jobs.py                 # 전체 실행
@@ -15,10 +15,14 @@
   python scripts/fetch_jobs.py --dry-run       # 파일 저장 안 함
 
 환경변수
-  ANTHROPIC_API_KEY    Claude API 키 (없으면 자동으로 규칙 기반 점수)
+  GEMINI_API_KEY       Google AI Studio 키 (무료 티어 사용 가능)
+  ANTHROPIC_API_KEY    Claude API 키 (유료)
+  AI_PROVIDER          gemini | claude | none  (비우면 설정된 키를 보고 자동 선택, Gemini 우선)
+  GEMINI_MODEL         기본 gemini-2.5-flash
+  GEMINI_MIN_INTERVAL_SEC  Gemini 호출 사이 최소 간격(초), 기본 7 (무료 티어 분당 한도 대비)
   CLAUDE_MODEL         기본 claude-haiku-5-5
   MAX_ANALYZE_PER_RUN  1회 실행당 최대 분석 건수 (기본 40)
-  MONTHLY_BUDGET_USD   월 AI 비용 상한, 넘으면 분석을 멈추고 '분석 대기'로 둠 (기본 3)
+  MONTHLY_BUDGET_USD   (Claude 전용) 월 AI 비용 상한, 넘으면 분석을 멈추고 '분석 대기'로 둠 (기본 3)
   RETENTION_DAYS       마감 후 이 일수가 지나면 jobs.json에서 삭제 (기본 90)
   PROFILE_JSON         profile.json 대신 쓸 JSON 문자열 (공개 저장소에서 이력 숨길 때)
 """
@@ -53,7 +57,8 @@ DATA_FILE = ROOT / "data" / "jobs.json"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 
-DEFAULT_MODEL = "claude-haiku-5-5"
+DEFAULT_MODEL = "claude-haiku-5-5"          # Claude 사용 시
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"   # Gemini 사용 시
 # USD / 100만 토큰 (입력, 출력). 공식 가격표 기준, 바뀌면 여기만 수정
 PRICES = {
     "claude-haiku-5-5": (0.10, 0.50),
@@ -410,7 +415,7 @@ def collect_links(html: str, target: dict) -> list[dict]:
     return out
 
 
-def collect_ai_list(html: str, target: dict, ai: "ClaudeAnalyzer | None") -> list[dict]:
+def collect_ai_list(html: str, target: dict, ai: "BaseAnalyzer | None") -> list[dict]:
     text = html_to_text(html)[:15000]
     keywords = target.get("keywords") or []
     if keywords and not any(k.lower() in text.lower() for k in keywords):
@@ -460,57 +465,40 @@ def collect_ai_list(html: str, target: dict, ai: "ClaudeAnalyzer | None") -> lis
 # Claude 분석기
 # ──────────────────────────────────────────────────────────────
 class BudgetExceeded(Exception):
-    pass
+    """비용 상한/무료 한도 때문에 이번 실행에서는 더 분석할 수 없을 때."""
 
 
-class ClaudeAnalyzer:
-    def __init__(self, api_key: str, model: str, profile: dict, usage: dict, budget_usd: float):
-        import anthropic
-        self.anthropic = anthropic
-        self.client = anthropic.Anthropic(api_key=api_key, max_retries=4, timeout=120)
+class BaseAnalyzer:
+    """프롬프트·스키마는 공통, 실제 API 호출(_call)만 엔진별로 다르다."""
+    provider = ""
+
+    def __init__(self, model: str, profile: dict, usage: dict):
         self.model = model
         self.profile = profile
         self.usage = usage          # db["meta"]["usage"] (월별 누적, 참조로 갱신)
-        self.budget = budget_usd
         self.disabled = False
         self.run_cost = 0.0
+        self.run_calls = 0
 
-    # ── 비용 관리
     def _month(self) -> dict:
         key = now_kst().strftime("%Y-%m")
         return self.usage.setdefault(key, {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0})
 
-    def _record(self, resp):
-        u = resp.usage
-        pin, pout = PRICES.get(self.model, PRICES[DEFAULT_MODEL])
-        cost = (u.input_tokens * pin + u.output_tokens * pout) / 1_000_000
+    def _record_usage(self, in_tok: int, out_tok: int, cost: float) -> float:
         m = self._month()
         m["calls"] += 1
-        m["input_tokens"] += u.input_tokens
-        m["output_tokens"] += u.output_tokens
+        m["input_tokens"] += in_tok
+        m["output_tokens"] += out_tok
         m["cost_usd"] = round(m["cost_usd"] + cost, 5)
         self.run_cost += cost
+        self.run_calls += 1
         return cost
 
-    def _check_budget(self):
-        if self._month()["cost_usd"] >= self.budget:
-            raise BudgetExceeded(f"이번 달 AI 비용이 상한 ${self.budget}에 도달")
+    def _is_bad_request(self, e: Exception) -> bool:
+        return False
 
-    def _call(self, system: str, content: list, tool: dict):
-        self._check_budget()
-        resp = self.client.messages.create(
-            model=self.model,
-            max_tokens=2000,
-            system=system,
-            tools=[tool],
-            tool_choice={"type": "tool", "name": tool["name"]},
-            messages=[{"role": "user", "content": content}],
-        )
-        cost = self._record(resp)
-        for block in resp.content:
-            if block.type == "tool_use":
-                return block.input, cost
-        raise ValueError("도구 호출 결과가 없음")
+    def _call(self, system: str, content: list, tool: dict) -> tuple[dict, float]:
+        raise NotImplementedError
 
     # ── 공고 1건 분석
     def analyze(self, job: dict, text: str, images: list[dict]) -> dict:
@@ -537,7 +525,8 @@ class ClaudeAnalyzer:
                                   "description": "지원자 이력 중 이 공고와 맞닿는 구체적 매칭 포인트 2~4개"},
                     "warnings": {"type": "array", "items": {"type": "string"},
                                  "description": "주의·미달 요건 0~4개 (필수 자격 미보유, 교대, 경력 과다 요구, 원거리 등)"},
-                    "exclusion_flags": {"type": "array", "items": {"type": "string", "enum": flag_ids},
+                    "exclusion_flags": {"type": "array",
+                                        "items": ({"type": "string", "enum": flag_ids} if flag_ids else {"type": "string"}),
                                         "description": "해당하는 제외 조건 ID. 없으면 빈 배열"},
                     "confidence": {"type": "string", "enum": ["high", "medium", "low"],
                                    "description": "공고 정보가 판단하기에 충분했는지"},
@@ -579,8 +568,10 @@ class ClaudeAnalyzer:
         content.extend(images)
         try:
             data, cost = self._call(system, content, tool)
-        except self.anthropic.BadRequestError as e:
-            if images:  # 이미지 문제면 텍스트만으로 재시도
+        except BudgetExceeded:
+            raise
+        except Exception as e:
+            if images and self._is_bad_request(e):  # 이미지 문제면 텍스트만으로 재시도
                 log.warning("  이미지 포함 요청 실패, 텍스트만 재시도 (%s)", e)
                 data, cost = self._call(system, content[:1], tool)
             else:
@@ -629,6 +620,144 @@ class ClaudeAnalyzer:
         except Exception as e:
             log.warning("  포털 목록 AI 추출 실패 (%s)", e)
             return []
+
+
+class ClaudeAnalyzer(BaseAnalyzer):
+    provider = "claude"
+
+    def __init__(self, api_key: str, model: str, profile: dict, usage: dict, budget_usd: float):
+        super().__init__(model, profile, usage)
+        import anthropic
+        self.anthropic = anthropic
+        self.client = anthropic.Anthropic(api_key=api_key, max_retries=4, timeout=120)
+        self.budget = budget_usd
+
+    def _is_bad_request(self, e: Exception) -> bool:
+        return isinstance(e, self.anthropic.BadRequestError)
+
+    def _call(self, system: str, content: list, tool: dict):
+        if self._month()["cost_usd"] >= self.budget:
+            raise BudgetExceeded(f"이번 달 AI 비용이 상한 ${self.budget}에 도달")
+        resp = self.client.messages.create(
+            model=self.model, max_tokens=2000, system=system, tools=[tool],
+            tool_choice={"type": "tool", "name": tool["name"]},
+            messages=[{"role": "user", "content": content}],
+        )
+        pin, pout = PRICES.get(self.model, PRICES[DEFAULT_MODEL])
+        u = resp.usage
+        cost = self._record_usage(u.input_tokens, u.output_tokens,
+                                  (u.input_tokens * pin + u.output_tokens * pout) / 1_000_000)
+        for block in resp.content:
+            if block.type == "tool_use":
+                return block.input, cost
+        raise ValueError("도구 호출 결과가 없음")
+
+
+class GeminiAnalyzer(BaseAnalyzer):
+    """Google Gemini (무료 티어 사용 가능). 구조화 JSON 출력으로 받는다."""
+    provider = "gemini"
+
+    def __init__(self, api_key: str, model: str, profile: dict, usage: dict):
+        super().__init__(model, profile, usage)
+        from google import genai
+        from google.genai import errors, types
+        self.errors, self.types = errors, types
+        self.client = genai.Client(api_key=api_key)
+        # 무료 티어는 분당 요청 수가 낮아서(모델별 5~10회 안팎) 호출 사이에 간격을 둔다
+        self.min_interval = float(os.environ.get("GEMINI_MIN_INTERVAL_SEC", "7"))
+        self._last_call = 0.0
+
+    def _is_bad_request(self, e: Exception) -> bool:
+        return isinstance(e, self.errors.APIError) and getattr(e, "code", None) == 400
+
+    def _parts(self, content: list) -> list:
+        parts = []
+        for b in content:
+            if b.get("type") == "text":
+                parts.append(self.types.Part.from_text(text=b["text"]))
+            elif b.get("type") == "image":
+                src = b["source"]
+                parts.append(self.types.Part.from_bytes(data=base64.b64decode(src["data"]),
+                                                        mime_type=src["media_type"]))
+        return parts
+
+    def _call(self, system: str, content: list, tool: dict):
+        cfg = dict(
+            system_instruction=system + "\n\n(도구 호출이 아니라, 지정된 스키마에 맞는 JSON 객체 하나로만 답하세요.)",
+            response_mime_type="application/json",
+            response_json_schema=tool["input_schema"],
+            temperature=0.2,
+            max_output_tokens=4096,
+        )
+        if self.model.startswith("gemini-2.5-flash"):
+            cfg["thinking_config"] = self.types.ThinkingConfig(thinking_budget=0)   # 생각 토큰 끄기(속도·한도 절약)
+        config = self.types.GenerateContentConfig(**cfg)
+        contents = self._parts(content)
+
+        resp = None
+        for attempt in range(1, 5):
+            wait_gap = self.min_interval - (time.time() - self._last_call)
+            if wait_gap > 0:
+                time.sleep(wait_gap)
+            self._last_call = time.time()
+            try:
+                resp = self.client.models.generate_content(model=self.model, contents=contents, config=config)
+                break
+            except self.errors.APIError as e:
+                code, msg = getattr(e, "code", None), str(e)
+                if code == 429:
+                    if re.search(r"per\s*day|PerDay|daily", msg, re.I):
+                        raise BudgetExceeded("Gemini 무료 일일 한도 소진") from e
+                    if attempt >= 3:
+                        raise BudgetExceeded("Gemini 분당 한도가 계속 초과됨") from e
+                    m = re.search(r"retry in ([\d.]+)s|retryDelay\W+(\d+)", msg)
+                    wait = min(float(m.group(1) or m.group(2)), 90) if m else 30.0
+                    log.warning("  Gemini 분당 한도(429) → %.0f초 대기 후 재시도", wait)
+                    time.sleep(wait + 1)
+                    continue
+                if code and code >= 500 and attempt < 4:
+                    time.sleep(5 * attempt)
+                    continue
+                raise
+        if resp is None:
+            raise RuntimeError("Gemini 응답을 받지 못함")
+
+        text = (resp.text or "").strip()
+        um = resp.usage_metadata
+        self._record_usage(getattr(um, "prompt_token_count", 0) or 0,
+                           getattr(um, "candidates_token_count", 0) or 0, 0.0)
+        if not text:
+            raise ValueError("빈 응답 (안전 필터 또는 토큰 초과)")
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
+            m = re.search(r"\{.*\}", text, re.S)
+            if not m:
+                raise
+            data = json.loads(m.group(0))
+        return data, 0.0
+
+
+def make_analyzer(profile: dict, usage: dict, no_ai: bool):
+    """AI_PROVIDER=gemini|claude|none. 지정이 없으면 설정된 키를 보고 고른다(Gemini 우선)."""
+    if no_ai:
+        return None
+    gkey = os.environ.get("GEMINI_API_KEY", "").strip()
+    ckey = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    provider = os.environ.get("AI_PROVIDER", "").strip().lower() or ("gemini" if gkey else "claude" if ckey else "none")
+    if provider == "gemini" and gkey:
+        model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
+        log.info("AI 엔진: Gemini %s (무료 티어 한도 안에서 사용, 호출 간격 %ss)", model,
+                 os.environ.get("GEMINI_MIN_INTERVAL_SEC", "7"))
+        return GeminiAnalyzer(gkey, model, profile, usage)
+    if provider == "claude" and ckey:
+        model = os.environ.get("CLAUDE_MODEL", "").strip() or DEFAULT_MODEL
+        budget = float(os.environ.get("MONTHLY_BUDGET_USD", "3"))
+        log.info("AI 엔진: Claude %s (월 예산 $%.2f, 이번 달 사용 $%.4f)", model, budget,
+                 usage.get(now_kst().strftime("%Y-%m"), {}).get("cost_usd", 0))
+        return ClaudeAnalyzer(ckey, model, profile, usage, budget)
+    log.info("AI 엔진: 규칙 기반 (API 키 없음 또는 AI_PROVIDER=none)")
+    return None
 
 
 # ──────────────────────────────────────────────────────────────
@@ -755,7 +884,8 @@ def apply_result(job: dict, r: dict, profile: dict, engine: str, text: str):
     job["work_schedule"] = "교대" if "교대" in (rule_shift, ai_shift) else (ai_shift if ai_shift != "미상" else rule_shift)
     job["region"] = region_of(job.get("location", ""), profile.get("preferred_locations", []))
 
-    flags = [f for f in (r.get("exclusion_flags") or []) if isinstance(f, str)]
+    known = {e["id"] for e in profile.get("exclusions", [])}
+    flags = [f for f in (r.get("exclusion_flags") or []) if isinstance(f, str) and (not known or f in known)]
     if job["deadline"] and date.fromisoformat(job["deadline"]) < ref and "CLOSED" not in flags:
         flags.append("CLOSED")
     score = max(0, min(100, int(r.get("score") or 0)))
@@ -806,7 +936,7 @@ def merge_duplicate(jobs: dict, job: dict) -> bool:
 # 메인
 # ──────────────────────────────────────────────────────────────
 def main() -> int:
-    ap = argparse.ArgumentParser(description="채용공고 수집 + Claude 매칭")
+    ap = argparse.ArgumentParser(description="채용공고 수집 + AI(Gemini/Claude) 매칭")
     ap.add_argument("--no-ai", action="store_true", help="AI 없이 규칙 기반 점수")
     ap.add_argument("--target", help="이름에 이 문자열이 포함된 대상만 실행")
     ap.add_argument("--reanalyze", action="store_true", help="진행 중 공고 전체 재분석")
@@ -829,16 +959,8 @@ def main() -> int:
     # 샘플 데이터는 첫 실제 실행 때 제거
     jobs = {j["id"]: j for j in db.get("jobs", []) if not j.get("sample")}
 
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-    model = os.environ.get("CLAUDE_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
-    budget = float(os.environ.get("MONTHLY_BUDGET_USD", "3"))
-    ai = None
-    if api_key and not args.no_ai:
-        ai = ClaudeAnalyzer(api_key, model, profile, usage, budget)
-        log.info("AI 엔진: %s (월 예산 $%.2f, 이번 달 사용 $%.4f)", model, budget,
-                 usage.get(now.strftime("%Y-%m"), {}).get("cost_usd", 0))
-    else:
-        log.info("AI 엔진: 규칙 기반 (ANTHROPIC_API_KEY 없음 또는 --no-ai)")
+    ai = make_analyzer(profile, usage, args.no_ai)
+    model = ai.model if ai else "rule"
 
     fetcher = Fetcher(delay=float(defaults.get("request_delay_sec", 1.5)))
     target_report = []
@@ -946,14 +1068,17 @@ def main() -> int:
     month = usage.get(now.strftime("%Y-%m"), {})
     meta.update({
         "updated_at": now.isoformat(),
-        "model": model if ai else "rule",
+        "model": model,
+        "provider": ai.provider if ai else "rule",
         "total": len(out_jobs),
         "open": sum(1 for j in out_jobs if j["status"] == "open"),
         "last_run": {
             "at": now.isoformat(), "new": len(new_ids), "analyzed": analyzed, "errors": errors,
             "pending": sum(1 for j in out_jobs if j["analysis"]["status"] != "done" and j["status"] == "open"),
             "run_cost_usd": round(ai.run_cost, 5) if ai else 0.0,
+            "run_calls": ai.run_calls if ai else 0,
             "month_cost_usd": month.get("cost_usd", 0.0),
+            "month_calls": month.get("calls", 0),
             "targets": target_report,
         },
     })
@@ -962,8 +1087,8 @@ def main() -> int:
         usage.pop(k, None)
     db["jobs"] = out_jobs
 
-    log.info("완료: 신규 %d / 분석 %d / 오류 %d / 이번 실행 비용 $%.4f",
-             len(new_ids), analyzed, errors, meta["last_run"]["run_cost_usd"])
+    log.info("완료: 신규 %d / 분석 %d / 오류 %d / AI 호출 %d회 / 비용 $%.4f",
+             len(new_ids), analyzed, errors, meta["last_run"]["run_calls"], meta["last_run"]["run_cost_usd"])
     write_step_summary(meta)
 
     if args.dry_run:
@@ -984,7 +1109,9 @@ def write_step_summary(meta: dict):
     lines = [
         f"### 채용공고 수집 결과 ({meta['updated_at'][:16].replace('T', ' ')} KST)",
         f"- 신규 {lr['new']}건 · 분석 {lr['analyzed']}건 · 오류 {lr['errors']}건 · 분석 대기 {lr['pending']}건",
-        f"- 비용: 이번 실행 ${lr['run_cost_usd']:.4f} / 이번 달 ${lr['month_cost_usd']:.4f}",
+        (f"- AI 호출: 이번 실행 {lr.get('run_calls', 0)}회 / 이번 달 {lr.get('month_calls', 0)}회 (Gemini 무료 티어)"
+         if meta.get("provider") == "gemini" else
+         f"- 비용: 이번 실행 ${lr['run_cost_usd']:.4f} / 이번 달 ${lr['month_cost_usd']:.4f}"),
         "", "| 대상 | 발견 | 신규 | 상태 |", "|---|---:|---:|---|",
     ]
     for t in lr["targets"]:
