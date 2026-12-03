@@ -1,17 +1,17 @@
 {
  "meta": {
   "usage": {},
-  "updated_at": "2026-12-04T00:49:44+09:00",
+  "updated_at": "2026-12-04T00:55:42+09:00",
   "model": "rule",
   "provider": "rule",
-  "total": 84,
-  "open": 84,
+  "total": 110,
+  "open": 110,
   "last_run": {
-   "at": "2026-12-04T00:49:44+09:00",
-   "new": 84,
+   "at": "2026-12-04T00:55:42+09:00",
+   "new": 27,
    "analyzed": 20,
    "errors": 0,
-   "pending": 64,
+   "pending": 71,
    "run_cost_usd": 0.0,
    "run_calls": 0,
    "month_cost_usd": 0.0,
@@ -21,7 +21,7 @@
      "name": "사람인 · 화성 유틸리티",
      "source": "사람인",
      "found": 30,
-     "new": 30,
+     "new": 0,
      "ok": true,
      "error": ""
     },
@@ -45,7 +45,7 @@
      "name": "잡코리아 · 화성 유틸리티",
      "source": "잡코리아",
      "found": 7,
-     "new": 7,
+     "new": 0,
      "ok": true,
      "error": ""
     },
@@ -53,7 +53,7 @@
      "name": "잡코리아 · 평택 설비보전",
      "source": "잡코리아",
      "found": 20,
-     "new": 20,
+     "new": 0,
      "ok": true,
      "error": ""
     },
@@ -122,7 +122,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -176,7 +176,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -230,7 +230,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -284,7 +284,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -338,7 +338,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -392,7 +392,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -446,7 +446,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -461,6 +461,114 @@
      ".user_content"
     ],
     "extra_text": "오산시 , 화성시 , 화성시 동탄구 , 인천 인천전체 , 경북 구미시 / 경력2년↑ / 대졸↑ / 계약직 / IR/공시 , 관리회계 , 기업회계 , 법인결산 , 원가회계 외 수정일 26/12/02"
+   }
+  },
+  {
+   "id": "saramin:55740727",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55740727",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)네잎",
+   "title": "폐수처리장 운전, 관리할 직원 모집",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2027-01-02",
+   "deadline_text": "~ 01/02(토)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 55,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 수처리"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:57:17+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55740727",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55740727"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력무관 / 학력무관 / 파견직 / 수질환경기사 , 환경관리자 , 폐수처리장관리 , 환경 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55740179",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55740179",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "주식회사 퍼펙트건설",
+   "title": "주식회사 퍼펙트건설 공무(신규자,안전보건) 담당자 구인.",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2026-12-11",
+   "deadline_text": "~ 12/11(금)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 55,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 공무"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:57:20+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55740179",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55740179"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력무관 / 학력무관 / 계약직 / 240 만원 / 경리 , 시공사 등록일 26/12/03"
    }
   },
   {
@@ -500,7 +608,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -554,7 +662,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -608,7 +716,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -662,7 +770,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -718,7 +826,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -733,6 +841,276 @@
      ".user_content"
     ],
     "extra_text": "경기 오산시 , 용인시 , 이천시 , 평택시 , 화성시 , 충북 청주시 / 신입·경력 / 초대졸↑ / 정규직 / 수출입 , 신소재 , 생산관리 , 공정엔지니어 , 기술엔지니어 외 수정일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55745054",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745054",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)동일캔바스엔지니어링",
+   "title": "영업관리 경력 채용",
+   "location": "경기 이천시 , 평택시",
+   "region": "평택",
+   "deadline": "2026-12-16",
+   "deadline_text": "~ 12/16(수)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "상근",
+   "score": 45,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 플랜트, 수처리"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:59+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745054",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55745054"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 이천시 , 평택시 / 경력 / 초대졸↑ / 정규직 / 원가관리 , 원가회계 , 영업관리 , 수/발주 , 수/발주 외 수정일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55747463",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55747463",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)키스템프그룹",
+   "title": "[정규직전환] 전자 부품 제조기업 Quality Engineer 채용",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2026-12-31",
+   "deadline_text": "~ 12/31(목)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "상근",
+   "score": 41,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 에너지"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:26+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55747463",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55747463"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력3년↑ / 대졸↑ / 정규직 / 품질검사원 , QA , QC , 공정엔지니어 , 불량분석 외 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55744121",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55744121",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "신진엠텍(주)",
+   "title": "신진엠텍(주) 제어영업팀 채용",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2027-01-02",
+   "deadline_text": "~ 01/02(토)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "상근",
+   "score": 41,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 에너지"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:57:02+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55744121",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55744121"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력무관 / 학력무관 / 정규직 / 영업관리 , 거래처납품 , 고객관리 , 관세환급 , 무역거래 외 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55745552",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745552",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)피코스텍",
+   "title": "[화장품 제조업체] 공무팀 경력직 모집 (2명)",
+   "location": "경기 안성시",
+   "region": "기타",
+   "deadline": null,
+   "deadline_text": "채용시",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 40,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 공무"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:44+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745552",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55745552"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 안성시 / 경력5년↑ / 학력무관 / 정규직 / 시설관리 , 공무 , 환경관리자 , 설비보수 , 화장품 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55745356",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745356",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "휴비오주식회사",
+   "title": "전장설계 (검사장비/반도체 패키지 관련 장비) 개발자 모집",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2027-01-02",
+   "deadline_text": "~ 01/02(토)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 40,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 설비기술, 동력"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:56+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745356",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55745356"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 신입·경력 / 초대졸↑ / 정규직 / 기계설계 , 기구설계 , 시스템설계 , 자동화설계 , 장비설계 외 등록일 26/12/03"
    }
   },
   {
@@ -772,7 +1150,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -787,6 +1165,116 @@
      ".user_content"
     ],
     "extra_text": "세종특별자치시 / 신입·경력 / 학력무관 / 정규직·계약직 / 사무직 , 총무 , 문서작성 , 비품관리 , 사무보조 외 수정일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55746106",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55746106",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)종루이코리아",
+   "title": "(주)종루이코리아 재무회계팀 경력직 채용(정규직)",
+   "location": "경기 오산시 , 평택시",
+   "region": "평택",
+   "deadline": "2027-01-02",
+   "deadline_text": "~ 01/02(토)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 36,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 에너지"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [
+    "OVER_EXPERIENCE"
+   ],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:38+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55746106",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55746106"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 오산시 , 평택시 / 경력7년↑ / 초대졸↑ / 정규직 / 회계 , 재무 , 기타제조업 수정일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55742479",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55742479",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "이도에코원(주)",
+   "title": "서부내륙고속도로 (평택호)휴게소 시설관리(기계)",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2027-02-01",
+   "deadline_text": "~ 02/01(월)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 36,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 보일러"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:57:11+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55742479",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55742479"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력 2~10년 / 학력무관 / 무기계약직·계약직 / 안전관리자 , 전기기사 , 건축전기 , 시설관리 , 시설관리 수정일 26/12/03"
    }
   },
   {
@@ -826,7 +1314,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -880,7 +1368,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -934,7 +1422,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -988,7 +1476,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1042,7 +1530,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1057,6 +1545,218 @@
      ".user_content"
     ],
     "extra_text": "경기 화성시 / 신입 / 학력무관 / 정규직 / 3,200 만원 / 배관공 , 배관설치 , 가스배관설치 , 기타제조업 , 제조업 회사본사 수정일 26/11/30"
+   }
+  },
+  {
+   "id": "saramin:55745734",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745734",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)더블스윗",
+   "title": "[디저트&베이커리 전문] 물류팀 신입 및 경력 채용",
+   "location": "경기전체 , 수원시 , 안산시 , 안성시 , 용인시 , 용인시 기흥구 , 평택시",
+   "region": "평택",
+   "deadline": "2026-12-13",
+   "deadline_text": "~ 12/13(일)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 35,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 동력"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:41+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745734",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55745734"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기전체 , 수원시 , 안산시 , 안성시 , 용인시 , 용인시 기흥구 , 평택시 / 신입·경력 / 학력무관 / 정규직·계약직 / 전동지게차 , 지게차 , 구매관리 , 물류관리 , 자재관리 외 수정일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55745511",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745511",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)큐빗",
+   "title": "(주)큐빗 전장제어팀 각 부문 공개 채용",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2027-01-02",
+   "deadline_text": "~ 01/02(토)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "상근",
+   "score": 35,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:47+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745511",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55745511"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력무관 / 학력무관 / 정규직 / 기구설계 , 전장설계 , 시공관리자 , 안전관리자 , 현장관리자 외 수정일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55744026",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55744026",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)예스히팅테크닉스",
+   "title": "반도체 및 디스플레이 부대설비 조립 및 설치 채용",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2027-02-01",
+   "deadline_text": "~ 02/01(월)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "상근",
+   "score": 35,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:57:05+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55744026",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55744026"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력무관 / 학력무관 / 정규직 / 장비/공구 , 조립 , 디스플레이 , 반도체 , 시공관리자 외 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55742591",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55742591",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "글로벌서치",
+   "title": "Gas Plant (EPC) 배관 설계",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2026-12-18",
+   "deadline_text": "~ 12/18(금)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 35,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [
+    "키워드 일치: 플랜트"
+   ],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:57:08+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55742591",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55742591"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력 4~12년 / 초대졸↑ / 정규직 / 기계설계 , 플랜트설계 , 기계기사 , 배관설계 , 산업플랜트 외 등록일 26/12/03"
    }
   },
   {
@@ -1094,7 +1794,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1109,6 +1809,164 @@
      ".user_content"
     ],
     "extra_text": "경기 화성시 / 경력무관 / 학력무관 / 정규직 / 총무 , 반도체 , 반도체 , 디스플레이 수정일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55747984",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55747984",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)린텍",
+   "title": "(주)린텍 폴리실리콘(잉갓)·세라믹 제조팀 생산 담당",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2027-01-02",
+   "deadline_text": "~ 01/02(토)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 30,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:23+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55747984",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55747984"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력 2~10년 / 학력무관 / 정규직 / 기계조작원 , 생산관리 , 2D설계 , 3차원측정 , 증착 외 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55747055",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55747055",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "휴비오주식회사",
+   "title": "구매/자재 담당자 모집",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2027-01-02",
+   "deadline_text": "~ 01/02(토)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 30,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:29+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55747055",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55747055"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 신입·경력 / 초대졸↑ / 정규직 / 구매관리 , 자재관리 , 구매기획 , 개발구매 , 거래처관리 외 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55746756",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55746756",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)에이스파트너스서치펌",
+   "title": "[중견그룹계열/반도체] Si 가공생산 팀장",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2026-12-18",
+   "deadline_text": "~ 12/18(금)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 30,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [
+    "OVER_EXPERIENCE"
+   ],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:32+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55746756",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55746756"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력10년↑ / 초대졸↑ / 정규직 / 생산관리 , 반도체 , 생산 , 생산기술 , 반도체 외 등록일 26/12/03"
    }
   },
   {
@@ -1148,7 +2006,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1163,6 +2021,164 @@
      ".user_content"
     ],
     "extra_text": "경기 용인시 기흥구 / 경력무관 / 학력무관 / 정규직 / 캐드원 , AutoCAD , CAD , 기계·장비관리 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55746153",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55746153",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "한국바이린(주)",
+   "title": "한국바이린 R&D, 생산직 신입 채용",
+   "location": "경기전체 , 안성시 , 평택시 , 화성시",
+   "region": "화성",
+   "deadline": "2026-12-13",
+   "deadline_text": "~ 12/13(일)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "교대",
+   "score": 25,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:35+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55746153",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55746153"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기전체 , 안성시 , 평택시 , 화성시 / 신입·경력 / 고졸↑ / 정규직 / SAP , 영업관리 , 영업지원 , 영업직 , 영업전략 외 수정일 26/12/04"
+   }
+  },
+  {
+   "id": "saramin:55741032",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55741032",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "린데코리아(주)",
+   "title": "제조운영부문 이천F2설비운영팀 F2 Operator 계약직 채용",
+   "location": "경기 용인시 처인구",
+   "region": "기타",
+   "deadline": "2026-12-09",
+   "deadline_text": "~ 12/09(수)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": 15,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:57:14+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55741032",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55741032"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 용인시 처인구 / 신입·경력 / 고졸↑ / 계약직 / 설비OP , 생산 , 화학 , 화공 수정일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55745423",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745423",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)키스템프그룹",
+   "title": "[정규직전환] 전자 부품 제조기업 생산직 다수 채용",
+   "location": "경기 용인시 기흥구",
+   "region": "기타",
+   "deadline": "2026-12-18",
+   "deadline_text": "~ 12/18(금)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "교대",
+   "score": 10,
+   "summary": [
+    "Ai매치 채용정보",
+    "기반으로 맞춤 공고를 추천해드리는 사람인의 채용정보제공 서비스입니다.",
+    "구직자 개인정보 보호하는 방법"
+   ],
+   "strengths": [],
+   "warnings": [
+    "AI 미사용: 키워드 규칙으로 계산한 참고 점수입니다"
+   ],
+   "flags": [],
+   "confidence": "low",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "rule",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T00:56:53+09:00",
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [
+    "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745457"
+   ],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55745423",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55745423"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 용인시 기흥구 / 경력무관 / 고졸↑ / 계약직 / 단순생산직 , 생산관리 , 제조가공 , 2교대 , 3교대 외 수정일 26/12/03"
    }
   },
   {
@@ -1194,7 +2210,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1240,7 +2256,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1286,7 +2302,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1332,7 +2348,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1378,7 +2394,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1424,7 +2440,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1470,7 +2486,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1516,7 +2532,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1562,7 +2578,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -1608,7 +2624,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -2114,7 +3130,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -2160,7 +3176,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -2896,7 +3912,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -2937,7 +3953,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -2978,7 +3994,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -3019,7 +4035,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -3060,7 +4076,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -3101,7 +4117,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -3142,7 +4158,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "requests",
@@ -3183,7 +4199,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3224,7 +4240,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3265,7 +4281,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3306,7 +4322,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3347,7 +4363,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3388,7 +4404,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3429,7 +4445,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3470,7 +4486,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3511,7 +4527,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3552,7 +4568,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3593,7 +4609,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3634,7 +4650,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3675,7 +4691,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3716,7 +4732,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3757,7 +4773,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3798,7 +4814,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3839,7 +4855,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3880,7 +4896,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3921,7 +4937,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3962,7 +4978,7 @@
     "cost_usd": 0.0
    },
    "first_seen": "2026-12-04T00:49:44+09:00",
-   "last_seen": "2026-12-04T00:49:44+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
    "alt_urls": [],
    "crawl": {
     "render": "playwright",
@@ -3972,6 +4988,328 @@
     ],
     "detail_selectors": null,
     "extra_text": "스크랩 생산 자동화 설비 관리 OP/보전 엔지니어 정규사원 기숙사제공 ㈜오션테크 충남 아산시 자동차·조선·철강·항공, 설비엔지니어, 공정엔지니어, 필드엔지니어 연봉 5,700~5,800만원 즉시 지원 경력무관 • 기숙사 지원 , 출퇴근 셔틀버스 운영 11/30(월) 등록 • 12/30(수) 마감"
+   }
+  },
+  {
+   "id": "saramin:55739819",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55739819",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)토모",
+   "title": "(주)토모 반도체장비 CS그룹 채용",
+   "location": "경기 안성시 , 평택시 , 화성시",
+   "region": "미상",
+   "deadline": "2027-01-02",
+   "deadline_text": "~ 01/02(토)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": null,
+   "summary": [],
+   "strengths": [],
+   "warnings": [],
+   "flags": [],
+   "confidence": "",
+   "status": "open",
+   "analysis": {
+    "status": "pending",
+    "engine": "",
+    "attempts": 0,
+    "analyzed_at": null,
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55739819",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55739819"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 안성시 , 평택시 , 화성시 / 신입·경력 / 고졸↑ / 정규직 / 공정엔지니어 , 기술엔지니어 , 제조 , 반도체 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55739814",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55739814",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)토모",
+   "title": "(주)토모 반도체설비 기구설계 경력직 모집",
+   "location": "경기 평택시",
+   "region": "미상",
+   "deadline": "2027-01-02",
+   "deadline_text": "~ 01/02(토)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": null,
+   "summary": [],
+   "strengths": [],
+   "warnings": [],
+   "flags": [],
+   "confidence": "",
+   "status": "open",
+   "analysis": {
+    "status": "pending",
+    "engine": "",
+    "attempts": 0,
+    "analyzed_at": null,
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55739814",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55739814"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력 2~4년 / 학력무관 / 정규직 / 설계엔지니어 , 기계설계 , 기구설계 , 장비설계 , 반도체설계 외 등록일 26/12/03"
+   }
+  },
+  {
+   "id": "saramin:55735483",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55735483",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)라이넨스",
+   "title": "[평택/주 5일 주간] 세탁공장 생산설비 운영직 채용",
+   "location": "경기 평택시",
+   "region": "미상",
+   "deadline": "2027-01-01",
+   "deadline_text": "~ 01/01(금)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": null,
+   "summary": [],
+   "strengths": [],
+   "warnings": [],
+   "flags": [],
+   "confidence": "",
+   "status": "open",
+   "analysis": {
+    "status": "pending",
+    "engine": "",
+    "attempts": 0,
+    "analyzed_at": null,
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55735483",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55735483"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력무관 / 학력무관 / 정규직 / 3,200 만원 / 세탁 , 세탁소 수정일 26/12/02"
+   }
+  },
+  {
+   "id": "saramin:55734816",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55734816",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)금강이엠씨",
+   "title": "[금강방화문 평택공장] 생산관리 임원급 채용",
+   "location": "경기 평택시",
+   "region": "미상",
+   "deadline": "2026-12-27",
+   "deadline_text": "~ 12/27(일)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": null,
+   "summary": [],
+   "strengths": [],
+   "warnings": [],
+   "flags": [],
+   "confidence": "",
+   "status": "open",
+   "analysis": {
+    "status": "pending",
+    "engine": "",
+    "attempts": 0,
+    "analyzed_at": null,
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55734816",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55734816"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력20년↑ / 고졸↑ / 정규직 / 8,000 만원 / 생산관리 , 생산 , 공정관리 , 공장장 , 금속 등록일 26/12/02"
+   }
+  },
+  {
+   "id": "saramin:55734664",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55734664",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "버슘머트리얼즈한양기공(주)",
+   "title": "[머크] 필드서비스엔지니어 (다수채용,신입가능, 가스공급장치)",
+   "location": "경기 안산시 단원구",
+   "region": "미상",
+   "deadline": "2027-01-01",
+   "deadline_text": "~ 01/01(금)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": null,
+   "summary": [],
+   "strengths": [],
+   "warnings": [],
+   "flags": [],
+   "confidence": "",
+   "status": "open",
+   "analysis": {
+    "status": "pending",
+    "engine": "",
+    "attempts": 0,
+    "analyzed_at": null,
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55734664",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55734664"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 안산시 단원구 / 신입·경력 / 고졸↑ / 정규직 / 기술엔지니어 , 설계엔지니어 , 디스플레이 , 반도체 , 고객관리 외 등록일 26/12/02"
+   }
+  },
+  {
+   "id": "saramin:55734233",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55734233",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)하나기술",
+   "title": "평택고덕 FAB내 근무) 용접 ,배관 기사 자격증 소지자",
+   "location": "경기 평택시",
+   "region": "미상",
+   "deadline": "2027-01-01",
+   "deadline_text": "~ 01/01(금)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": null,
+   "summary": [],
+   "strengths": [],
+   "warnings": [],
+   "flags": [],
+   "confidence": "",
+   "status": "open",
+   "analysis": {
+    "status": "pending",
+    "engine": "",
+    "attempts": 0,
+    "analyzed_at": null,
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55734233",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55734233"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기 평택시 / 경력 / 학력무관 / 정규직 / 용접원 , 배관용접 , 배관공 , 용접부 , 가스설비 외 등록일 26/12/02"
+   }
+  },
+  {
+   "id": "saramin:55734113",
+   "url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55734113",
+   "source": "사람인",
+   "target": "사람인 · 평택 설비보전",
+   "company": "(주)다원",
+   "title": "[삼성전자 평택/화성] 현장 상주 안전관리자 모집",
+   "location": "경기전체 , 수원시 , 평택시 , 화성시",
+   "region": "미상",
+   "deadline": "2027-01-01",
+   "deadline_text": "~ 01/01(금)",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": null,
+   "summary": [],
+   "strengths": [],
+   "warnings": [],
+   "flags": [],
+   "confidence": "",
+   "status": "open",
+   "analysis": {
+    "status": "pending",
+    "engine": "",
+    "attempts": 0,
+    "analyzed_at": null,
+    "cost_usd": 0.0
+   },
+   "first_seen": "2026-12-04T00:55:42+09:00",
+   "last_seen": "2026-12-04T00:55:42+09:00",
+   "alt_urls": [],
+   "crawl": {
+    "render": "requests",
+    "detail_urls": [
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55734113",
+     "https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=55734113"
+    ],
+    "detail_selectors": [
+     ".jv_header",
+     ".jv_summary",
+     ".jv_howto",
+     ".user_content"
+    ],
+    "extra_text": "경기전체 , 수원시 , 평택시 , 화성시 / 경력무관 / 학력무관 / 정규직·계약직 / 140,000 원 / 보안요원 , 안전요원 , 안전보건관리자 , 안전관리자 , 안전보건관리자 외 등록일 26/12/02"
    }
   }
  ]
