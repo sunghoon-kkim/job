@@ -85,7 +85,7 @@ jobs:
       - name: Build site folder (설정·스크립트는 제외하고 화면 파일만)
         run: |
           mkdir -p _site/data
-          cp index.html style.css app.js .nojekyll _site/
+          cp index.html style.css app.js _site/
           cp data/jobs.json _site/data/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
