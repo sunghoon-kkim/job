@@ -25,6 +25,8 @@
     config: null,
     queue: null,
     health: [],
+    run: null,      // 서버 실행 상태 (수집·분석 진행)
+    pollTimer: null,
     serverTime: '',
     demo: false,
     tab: 'all',
@@ -35,8 +37,9 @@
   const apiUrl = () => (localStorage.getItem(LS_URL) || (window.APP_CONFIG || {}).API_URL || '').trim();
   const apiToken = () => localStorage.getItem(LS_TOKEN) || '';
 
-  async function apiGet() {
+  async function apiGet(action) {
     const u = new URL(apiUrl());
+    if (action) u.searchParams.set('action', action);
     if (apiToken()) u.searchParams.set('token', apiToken());
     u.searchParams.set('_', Date.now());
     const res = await fetch(u, { redirect: 'follow' });
@@ -83,6 +86,7 @@
       state.config = data.config;
       state.queue = data.queue;
       state.health = data.health || [];
+      setRun(data.run);
       state.serverTime = data.serverTime;
       hideBanner();
       showHealthBanner();
@@ -329,12 +333,125 @@
     btn.disabled = true;
     try {
       const r = await apiPost('runNow');
-      toast(r.message || '수집을 예약했습니다.');
+      toast(r.message || '수집을 시작합니다.');
+      if (state.demo) { demoRun(); return; }
+      setRun(r.run);
     } catch (err) {
       toast(`실행 요청 실패: ${err.message}`, true);
-    } finally {
-      btn.disabled = false;
+      renderRun();
     }
+  }
+
+  // ── 실행 진행 표시 ─────────────────────────────────────────────────────────
+  const RUN_ICON = { scheduled: '⏳', collecting: '🔎', analyzing: '🤖', continuing: '⏸', done: '✅', error: '⚠' };
+  const POLL_MS = 8000;
+
+  /** 서버에서 받은 실행 상태 반영. 진행 중이면 폴링 시작, 끝났으면 목록을 다시 불러온다 */
+  function setRun(run) {
+    const wasActive = !!(state.run && state.run.active);
+    state.run = run || null;
+    if (run) state.run.clientOffset = Date.now() - (run.now || Date.now()); // 서버·브라우저 시계 차이 보정
+    renderRun();
+    if (state.run && state.run.active) startPolling();
+    else {
+      stopPolling();
+      if (wasActive && state.run) {
+        toast(state.run.message || '완료', state.run.state === 'error');
+        load({ quiet: true });
+      }
+    }
+  }
+
+  function startPolling() {
+    if (state.pollTimer) return;
+    state.pollTimer = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const r = await apiGet('status');
+        if (r.queue) state.queue = r.queue;
+        setRun(r.run);
+      } catch { /* 일시적인 네트워크 오류는 다음 주기에 다시 시도 */ }
+    }, POLL_MS);
+    // 경과 시간 표시를 1초마다 갱신
+    state.tickTimer = setInterval(renderRun, 1000);
+  }
+
+  function stopPolling() {
+    clearInterval(state.pollTimer);
+    clearInterval(state.tickTimer);
+    state.pollTimer = state.tickTimer = null;
+  }
+
+  function fmtElapsed(ms) {
+    const sec = Math.max(0, Math.round(ms / 1000));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  function fmtClock(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function renderRun() {
+    const r = state.run;
+    const strip = $('#runStrip');
+    const chip = $('#runChip');
+    const btn = $('#btnRun');
+    const active = !!(r && r.active);
+    btn.disabled = active;
+    btn.textContent = active ? '⏳ 실행 중…' : '▶ 지금 수집';
+
+    if (!r || !r.state) { strip.hidden = true; chip.hidden = true; return; }
+    const KIND = { manual: '지금 수집', auto: '정기 수집', queue: '대기열 분석', collector: '수집기 수신분 분석' };
+
+    if (active) {
+      const now = Date.now() - (r.clientOffset || 0);
+      const since = r.startedAt || r.requestedAt || now;
+      let pct = null;
+      if (r.state === 'collecting' && r.steps) pct = Math.round(((r.step - 1) / r.steps) * 30);  // 수집 0~30%
+      if (r.state === 'analyzing' && r.total) pct = 30 + Math.round((r.done / r.total) * 70);   // 분석 30~100%
+      if (r.state === 'analyzing' && !r.total) pct = 30;
+      $('.run-icon', strip).textContent = RUN_ICON[r.state] || '⏳';
+      $('.run-text', strip).textContent = r.message || '실행 중';
+      $('.run-meta', strip).textContent = `${KIND[r.kind] || '실행'} · 경과 ${fmtElapsed(now - since)}`
+        + (r.state === 'scheduled' && now - (r.requestedAt || now) > 3 * 60000 ? ' · 시작이 늦어지고 있어요 (Google 트리거 대기)' : '');
+      const bar = $('.run-bar span', strip);
+      bar.parentElement.classList.toggle('indeterminate', pct === null);
+      bar.style.width = pct === null ? '' : `${pct}%`;
+      strip.className = 'run-strip';
+      strip.hidden = false;
+      chip.hidden = true;
+    } else {
+      strip.hidden = true;
+      const when = fmtClock(r.finishedAt || r.updatedAt);
+      chip.textContent = `${RUN_ICON[r.state] || ''} 마지막 실행 ${when} · ${r.message || ''}`;
+      chip.classList.toggle('error', r.state === 'error');
+      chip.title = KIND[r.kind] || '';
+      chip.hidden = false;
+    }
+  }
+
+  /** 데모 모드: 진행 표시가 어떻게 보이는지 흉내 */
+  function demoRun() {
+    const t0 = Date.now();
+    const steps = [
+      [0, { state: 'scheduled', message: '시작 대기 중 (보통 1분 이내)' }],
+      [1500, { state: 'collecting', step: 1, steps: 2, message: '사람인 · 유틸리티/설비 수집 중 (1/2)', startedAt: t0 + 1500 }],
+      [3500, { state: 'collecting', step: 2, steps: 2, message: '삼성채용 수집 중 (2/2)' }],
+      [5000, { state: 'analyzing', done: 0, total: 6, message: 'AI 분석 중 0/6' }],
+      [6500, { state: 'analyzing', done: 3, total: 6, message: 'AI 분석 중 3/6' }],
+      [8000, { state: 'analyzing', done: 6, total: 6, message: 'AI 분석 중 6/6' }],
+      [9000, { state: 'done', finishedAt: t0 + 9000, message: '완료: 새 공고 6건 · 분석 6건 (데모)' }],
+    ];
+    let run = { kind: 'manual', requestedAt: t0 };
+    steps.forEach(([ms, patch]) => setTimeout(() => {
+      run = Object.assign({}, run, patch, { active: patch.state !== 'done', now: Date.now() });
+      const wasActive = state.run && state.run.active;
+      state.run = run;
+      renderRun();
+      if (!run.active && wasActive) { clearInterval(state.tickTimer); state.tickTimer = null; toast(run.message); }
+      else if (run.active && !state.tickTimer) state.tickTimer = setInterval(renderRun, 1000);
+    }, ms));
   }
 
   // ── 설정 모달 ─────────────────────────────────────────────────────────────

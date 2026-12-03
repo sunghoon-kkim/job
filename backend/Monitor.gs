@@ -163,3 +163,50 @@ function digestHtml_(cfg, jobs, warnings, isTest) {
   out.push('</div>');
   return out.join('');
 }
+
+// ─── 실행 진행 상태 (대시보드 진행 표시용) ───────────────────────────────────
+/**
+ * RUN_STATUS (스크립트 속성, JSON)
+ *   state   : scheduled(시작 대기) | collecting(수집 중) | analyzing(AI 분석 중)
+ *             | continuing(시간 한도로 끊고 1분 뒤 이어서) | done(완료) | error(오류)
+ *   kind    : manual(지금 수집 버튼) | auto(정기 실행) | queue(대기열 분석) | collector(Python 수집기 수신)
+ *   message : 화면에 보여 줄 한 줄
+ *   step/steps : 수집 대상 진행 (1/2)
+ *   done/total : 분석 진행 (이번 실행 구간 기준)
+ *   collected, analyzed, merged, failed, remaining : 누적 결과 (이어서 실행돼도 합산)
+ *   requestedAt/startedAt/updatedAt/finishedAt : 밀리초 타임스탬프
+ */
+const RUN_KEY = 'RUN_STATUS';
+const RUN_ACTIVE = ['scheduled', 'collecting', 'analyzing', 'continuing'];
+const RUN_STALE_MS = 8 * 60 * 1000; // 실행 중 표시가 이만큼 갱신되지 않으면 중단된 것으로 본다
+
+function readRun_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(RUN_KEY) || '{}'); }
+  catch (e) { return {}; }
+}
+
+function setRun_(patch, reset) {
+  try {
+    const cur = reset ? {} : readRun_();
+    const next = Object.assign(cur, patch, { updatedAt: Date.now() });
+    PropertiesService.getScriptProperties().setProperty(RUN_KEY, JSON.stringify(next));
+    return next;
+  } catch (e) { return null; } // 상태 기록 실패가 수집·분석을 막지 않게
+}
+
+/** 화면에 내보낼 상태 (오래 갱신 안 된 '실행 중'은 중단으로 표시) */
+function runStatus_() {
+  const r = readRun_();
+  if (RUN_ACTIVE.includes(r.state) && r.state !== 'scheduled' && Date.now() - (r.updatedAt || 0) > RUN_STALE_MS) {
+    r.state = 'error';
+    r.message = '실행이 응답 없이 멈췄습니다 (시간 초과로 추정). Log 시트를 확인하세요.';
+  }
+  r.active = RUN_ACTIVE.includes(r.state);
+  r.now = Date.now();
+  return r;
+}
+
+function isRunActive_() {
+  const r = runStatus_();
+  return r.active && !(r.state === 'scheduled' && Date.now() - (r.requestedAt || 0) > RUN_STALE_MS);
+}

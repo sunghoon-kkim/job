@@ -123,8 +123,10 @@ function collectGasTargets_(cfg, deadline) {
   const titleExclude = splitList_(cfg.settings.title_exclude);
   let total = 0;
 
-  cfg.targets.filter(t => t.enabled && t.runner === 'gas').forEach(t => {
+  const gasTargets = cfg.targets.filter(t => t.enabled && t.runner === 'gas');
+  gasTargets.forEach((t, i) => {
     if (Date.now() > deadline) return;
+    setRun_({ state: 'collecting', step: i + 1, steps: gasTargets.length, collected: total, message: `${t.name} 수집 중 (${i + 1}/${gasTargets.length})` });
     const name = resolveParser_(t);
     const col = COLLECTORS[name];
     if (!col.list || !col.runners.includes('gas')) {

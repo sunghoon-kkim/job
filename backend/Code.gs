@@ -221,6 +221,7 @@ function doGet(e) {
     const p = (e && e.parameter) || {};
     auth_(p.token);
     if (p.action === 'config') return { config: readConfig_() };
+    if (p.action === 'status') return { run: runStatus_(), queue: queueStats_() }; // 진행 표시 폴링용 (가벼움)
     if (p.action === 'urls') return { urls: Array.from(knownUrlSet_()), config: readConfig_() };
     const config = readConfig_();
     return {
@@ -228,6 +229,7 @@ function doGet(e) {
       config,
       queue: queueStats_(),
       health: healthReport_(config),
+      run: runStatus_(),
       serverTime: nowStr_(),
     };
   });
@@ -252,8 +254,10 @@ function doPost(e) {
       case 'testNotify': return sendDigest_(true);
       case 'reanalyze': return reanalyze_(body.ids, !!body.all);
       case 'runNow': {
+        if (isRunActive_()) return { run: runStatus_(), message: '이미 실행 중입니다. 진행 상황은 상단에 표시됩니다.' };
         scheduleOnce_('runPipelineOnce', 5);
-        return { message: '수집·분석을 예약했습니다. 몇 분 뒤 새로고침하세요.' };
+        const run = setRun_({ state: 'scheduled', kind: 'manual', requestedAt: Date.now(), message: '시작 대기 중 (보통 1분 이내)' }, true);
+        return { run: Object.assign({ active: true, now: Date.now() }, run), message: '수집을 시작합니다. 진행 상황은 상단에 표시됩니다.' };
       }
       default: throw new Error('알 수 없는 action: ' + body.action);
     }
@@ -467,7 +471,13 @@ function ingest_(jobs, source) {
     fresh.push(Object.assign({}, j, { url, source: j.source || source }));
   });
   appendRaw_(fresh);
-  if (fresh.length) scheduleOnce_('processQueueOnce', 30);
+  if (fresh.length) {
+    scheduleOnce_('processQueueOnce', 30);
+    if (!isRunActive_()) {
+      setRun_({ state: 'scheduled', kind: 'collector', requestedAt: Date.now(), collected: fresh.length,
+        message: `수집기에서 새 공고 ${fresh.length}건 수신 → 분석 대기 중` }, true);
+    }
+  }
   log_('ingest', `${source}: 신규 ${fresh.length}건, 중복 ${skipped}건`);
   return { added: fresh.length, skipped };
 }
@@ -511,15 +521,30 @@ function queueStats_() {
 /** 시간 트리거로 실행: 수집(방식=gas) → 대기열 AI 분석 → Jobs 저장 */
 function runDailyJobPipeline() {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(5000)) { log_('pipeline', '다른 작업이 실행 중이라 건너뜀'); return; }
+  const prev = readRun_();
+  const manual = prev.state === 'scheduled' && prev.kind === 'manual';
+  if (!lock.tryLock(5000)) {
+    log_('pipeline', '다른 작업이 실행 중이라 건너뜀');
+    if (manual) { // 수동 요청은 버리지 않고 1분 뒤 다시 시도
+      scheduleOnce_('runPipelineOnce', 60);
+      setRun_({ message: '다른 작업이 끝나길 기다리는 중 (1분 뒤 재시도)' });
+    }
+    return;
+  }
   const deadline = Date.now() + MAX_RUN_MS;
+  setRun_({
+    state: 'collecting', kind: manual ? 'manual' : 'auto', requestedAt: prev.requestedAt || Date.now(),
+    startedAt: Date.now(), message: '수집 준비 중', collected: 0, analyzed: 0, merged: 0, failed: 0, remaining: 0,
+  }, true);
   try {
     const cfg = readConfig_();
     const collected = collectGasTargets_(cfg, Date.now() + MAX_RUN_MS * 0.4);
+    setRun_({ collected, message: `수집 완료: 새 공고 ${collected}건` });
     const r = analyzeQueue_(cfg, deadline);
-    log_('pipeline', `수집 ${collected}건 / 분석 ${r.done}건, 오류 ${r.failed}건, 남은 대기 ${r.remaining}건`);
-    if (r.remaining > 0) scheduleOnce_('processQueueOnce', 60);
+    log_('pipeline', `수집 ${collected}건 / 분석 ${r.done}건, 중복 ${r.merged}건, 오류 ${r.failed}건, 남은 대기 ${r.remaining}건`);
+    finishRun_(r);
   } catch (err) {
+    setRun_({ state: 'error', finishedAt: Date.now(), message: '오류: ' + String(err && err.message || err).slice(0, 200) });
     log_('pipeline 오류', String(err && err.stack || err));
     throw err;
   } finally {
@@ -527,18 +552,49 @@ function runDailyJobPipeline() {
   }
 }
 
-/** 대기열(Raw)만 분석. 매시간 트리거 + 수집기 수신 직후 예약 실행 */
+/** 대기열(Raw)만 분석. 매시간 트리거 + 수집기 수신 직후 + 시간 한도로 끊긴 실행의 이어하기 */
 function processQueue() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return;
   try {
-    if (queueStats_().pending === 0) return;
+    if (queueStats_().pending === 0) {
+      const prev = readRun_();
+      if (RUN_ACTIVE.includes(prev.state) && prev.state !== 'scheduled') finishRun_({ done: 0, failed: 0, merged: 0, remaining: 0 });
+      return;
+    }
+    const prev = readRun_();
+    if (prev.state === 'continuing') setRun_({ state: 'analyzing', message: '이어서 분석 중' });
+    else setRun_({
+      state: 'analyzing', kind: prev.state === 'scheduled' ? prev.kind : 'queue', requestedAt: prev.requestedAt || Date.now(),
+      startedAt: Date.now(), message: '대기열 분석 시작', collected: prev.state === 'scheduled' ? (prev.collected || 0) : 0,
+      analyzed: 0, merged: 0, failed: 0, remaining: 0,
+    }, true);
     const r = analyzeQueue_(readConfig_(), Date.now() + MAX_RUN_MS);
-    log_('queue', `분석 ${r.done}건, 오류 ${r.failed}건, 남은 대기 ${r.remaining}건`);
-    if (r.remaining > 0 && (r.done > 0 || r.failed > 0)) scheduleOnce_('processQueueOnce', 60);
+    log_('queue', `분석 ${r.done}건, 중복 ${r.merged}건, 오류 ${r.failed}건, 남은 대기 ${r.remaining}건`);
+    finishRun_(r, r.done > 0 || r.failed > 0 || r.merged > 0);
+  } catch (err) {
+    setRun_({ state: 'error', finishedAt: Date.now(), message: '오류: ' + String(err && err.message || err).slice(0, 200) });
+    throw err;
   } finally {
     lock.releaseLock();
   }
+}
+
+/** 분석 한 구간이 끝났을 때: 남은 공고가 있으면 이어서 예약, 없으면 완료로 기록 */
+function finishRun_(r, progressed) {
+  const cur = readRun_();
+  if (r.remaining > 0 && progressed !== false) {
+    scheduleOnce_('processQueueOnce', 60);
+    setRun_({ state: 'continuing', remaining: r.remaining, message: `남은 ${r.remaining}건은 1분 뒤 이어서 분석합니다` });
+    return;
+  }
+  const parts = [];
+  if (cur.kind !== 'queue' && cur.kind !== 'collector') parts.push(`새 공고 ${cur.collected || 0}건`);
+  parts.push(`분석 ${cur.analyzed || 0}건`);
+  if (cur.merged) parts.push(`중복 묶음 ${cur.merged}건`);
+  if (cur.failed) parts.push(`분석 실패 ${cur.failed}건`);
+  if (r.remaining) parts.push(`남은 대기 ${r.remaining}건`);
+  setRun_({ state: 'done', finishedAt: Date.now(), remaining: r.remaining || 0, message: '완료: ' + parts.join(' · ') });
 }
 
 /** 1회성 트리거용 래퍼 (자기 트리거를 지우고 실행) */
@@ -570,7 +626,8 @@ function clearOnce_(handler) {
  */
 function analyzeQueue_(cfg, deadline) {
   const sh = sheet_(SHEET_RAW);
-  const result = { done: 0, failed: 0, merged: 0, remaining: 0 };
+  // failed = 이번에 실패한 건수(재시도 포함), gaveUp = 재시도 횟수를 다 써서 최종 실패한 건수
+  const result = { done: 0, failed: 0, gaveUp: 0, merged: 0, remaining: 0 };
   if (sh.getLastRow() <= 1) return result;
 
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, RAW_HEADERS.length).getDisplayValues();
@@ -595,6 +652,17 @@ function analyzeQueue_(cfg, deadline) {
     }
     queue.push(p);
   });
+
+  const total = queue.length;
+  let processed = 0;
+  const run0 = readRun_();
+  const base = { analyzed: run0.analyzed || 0, merged: run0.merged || 0, failed: run0.failed || 0 };
+  const progress = () => setRun_({
+    state: 'analyzing', done: processed, total,
+    analyzed: base.analyzed + result.done, merged: base.merged + result.merged, failed: base.failed + result.gaveUp,
+    message: total ? `AI 분석 중 ${processed}/${total}` : '분석할 공고 없음',
+  });
+  progress();
 
   // 묶음 구성
   const groups = [];
@@ -621,9 +689,11 @@ function analyzeQueue_(cfg, deadline) {
       g.forEach(p => {
         setStatus(p, '오류', msg);
         result.failed++;
-        if (p.tries + 1 < MAX_ATTEMPTS) result.remaining++;
+        if (p.tries + 1 < MAX_ATTEMPTS) result.remaining++; else result.gaveUp++;
       });
       if (/GEMINI_API_KEY|API key not valid|PERMISSION_DENIED/i.test(msg)) stop = true; // 설정 문제면 중단
+      processed += g.length;
+      progress();
       continue;
     }
 
@@ -648,9 +718,11 @@ function analyzeQueue_(cfg, deadline) {
       } catch (err) {
         setStatus(p, '오류', String(err && err.message || err));
         result.failed++;
-        if (p.tries + 1 < MAX_ATTEMPTS) result.remaining++;
+        if (p.tries + 1 < MAX_ATTEMPTS) result.remaining++; else result.gaveUp++;
       }
     });
+    processed += g.length;
+    progress();
   }
   return result;
 }
