@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>채용 매칭 대시보드</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div>
+        <h1>채용 매칭 대시보드</h1>
+        <p class="sub" id="updatedAt">데이터 불러오는 중…</p>
+      </div>
+      <button class="btn ghost" id="reloadBtn" title="jobs.json 다시 불러오기">새로고침</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="notice" id="sampleNotice" hidden>
+      지금 보이는 공고는 <b>샘플 데이터</b>입니다. GitHub Actions가 처음 실행되면 실제 수집 결과로 자동 교체됩니다.
+    </div>
+    <div class="notice error" id="loadError" hidden></div>
+
+    <!-- 요약 카드 -->
+    <section class="stats" aria-label="요약">
+      <button class="stat" data-quick="new">
+        <span class="stat-label">오늘 새로 추가</span>
+        <span class="stat-value" id="statNew">–</span>
+      </button>
+      <button class="stat accent" data-quick="rec">
+        <span class="stat-label">추천 공고 <small id="recThreshold">(80점↑)</small></span>
+        <span class="stat-value" id="statRec">–</span>
+      </button>
+      <button class="stat" data-quick="fav">
+        <span class="stat-label">관심</span>
+        <span class="stat-value" id="statFav">–</span>
+      </button>
+      <button class="stat" data-quick="applied">
+        <span class="stat-label">지원 완료</span>
+        <span class="stat-value" id="statApplied">–</span>
+      </button>
+    </section>
+
+    <!-- 필터 -->
+    <section class="controls" aria-label="필터와 정렬">
+      <div class="tabs" role="tablist" id="tabs">
+        <button role="tab" data-tab="all" class="active">전체</button>
+        <button role="tab" data-tab="fav">관심</button>
+        <button role="tab" data-tab="applied">지원완료</button>
+        <button role="tab" data-tab="hidden">숨김</button>
+      </div>
+
+      <div class="row">
+        <input type="search" id="q" placeholder="기업명·공고명·요약 검색" />
+        <label class="field">
+          <span>정렬</span>
+          <select id="sort">
+            <option value="score">적합도 높은 순</option>
+            <option value="deadline">마감 임박 순</option>
+            <option value="recent">최근 수집 순</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>최소 점수</span>
+          <select id="minScore">
+            <option value="0">전체</option>
+            <option value="50">50점↑</option>
+            <option value="70">70점↑</option>
+            <option value="80">80점↑</option>
+          </select>
+        </label>
+        <div class="seg" id="shiftSeg" aria-label="근무형태">
+          <button data-v="all" class="active">전체</button>
+          <button data-v="상근">상근</button>
+          <button data-v="교대">교대</button>
+          <button data-v="미상">미상</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="chips" id="regionChips" aria-label="근무지"></div>
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" id="excludeHidden" checked /><span>숨김 공고 제외</span></label>
+          <label class="switch"><input type="checkbox" id="includeClosed" /><span>마감 공고 포함</span></label>
+        </div>
+      </div>
+    </section>
+
+    <p class="result-count" id="resultCount"></p>
+    <section class="grid" id="list" aria-live="polite"></section>
+
+    <footer class="foot">
+      <details>
+        <summary>수집 상태 · AI 비용</summary>
+        <div id="runInfo"></div>
+      </details>
+      <div class="foot-actions">
+        <span>관심/지원/숨김 상태는 이 브라우저에만 저장됩니다.</span>
+        <button class="btn ghost small" id="exportBtn">상태 백업</button>
+        <label class="btn ghost small">상태 복원<input type="file" id="importFile" accept="application/json" hidden /></label>
+      </div>
+    </footer>
+  </main>
+
+  <template id="cardTpl">
+    <article class="card">
+      <div class="card-head">
+        <div class="score"><b></b><span>점</span></div>
+        <div class="head-text">
+          <div class="company"></div>
+          <h3 class="title"></h3>
+          <div class="meta"></div>
+        </div>
+        <div class="dday"></div>
+      </div>
+      <div class="card-body"></div>
+      <div class="card-actions">
+        <a class="btn primary small" target="_blank" rel="noopener noreferrer">원본 공고 ↗</a>
+        <span class="spacer"></span>
+        <button class="btn toggle small" data-act="fav">☆ 관심</button>
+        <button class="btn toggle small" data-act="applied">지원완료</button>
+        <button class="btn toggle small" data-act="hidden">숨김</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

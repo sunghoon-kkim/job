@@ -1,0 +1,382 @@
+{
+ "meta": {
+  "updated_at": "2026-12-04T08:02:10+09:00",
+  "model": "claude-haiku-5-5",
+  "total": 8,
+  "open": 7,
+  "usage": {
+   "2026-12": {
+    "calls": 42,
+    "input_tokens": 301000,
+    "output_tokens": 38000,
+    "cost_usd": 0.0491
+   }
+  },
+  "last_run": {
+   "at": "2026-12-04T08:02:10+09:00",
+   "new": 5,
+   "analyzed": 5,
+   "errors": 0,
+   "pending": 1,
+   "run_cost_usd": 0.0065,
+   "month_cost_usd": 0.0491,
+   "targets": [
+    {
+     "name": "사람인 · 화성 유틸리티",
+     "source": "사람인",
+     "found": 28,
+     "new": 3,
+     "ok": true,
+     "error": ""
+    },
+    {
+     "name": "잡코리아 · 화성 유틸리티",
+     "source": "잡코리아",
+     "found": 17,
+     "new": 1,
+     "ok": true,
+     "error": ""
+    },
+    {
+     "name": "현대자동차 채용",
+     "source": "현대자동차",
+     "found": 0,
+     "new": 0,
+     "ok": false,
+     "error": "공고를 찾지 못함 (선택자/URL 확인 필요)"
+    }
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "sample:1",
+   "sample": true,
+   "url": "https://www.saramin.co.kr/",
+   "source": "사람인",
+   "target": "사람인 · 샘플",
+   "company": "(샘플) 한결바이오팜",
+   "title": "제약공장 유틸리티(PW/WFI) 운영 및 설비보전 경력",
+   "location": "경기 화성시 향남읍",
+   "region": "화성",
+   "deadline": "2026-12-18",
+   "deadline_text": "~ 12/18(금)",
+   "employment_type": "정규직",
+   "experience": "경력 3~7년",
+   "work_schedule": "상근",
+   "score": 92,
+   "summary": [
+    "제조용수(PW/WFI)·HVAC·공기압축기 등 유틸리티 운영 및 예방보전",
+    "경력 3~7년, 제약/정밀화학 유틸리티 경험자, 위험물 자격 우대",
+    "화성 향남 주간 상근, 정규직, 통근버스 운행"
+   ],
+   "strengths": [
+    "PW/WFI 운영·트러블슈팅과 증설 FAT 경험이 담당업무와 직결",
+    "공조기·항온항습기·PSA 예방보전 경험이 그대로 활용됨",
+    "위험물안전관리자 선임 경험이 우대사항과 일치"
+   ],
+   "warnings": [],
+   "flags": [],
+   "confidence": "high",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "claude-haiku-5-5",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T08:02:10+09:00",
+    "cost_usd": 0.0013
+   },
+   "first_seen": "2026-12-04T08:02:10+09:00",
+   "last_seen": "2026-12-04T08:02:10+09:00",
+   "alt_urls": []
+  },
+  {
+   "id": "sample:2",
+   "sample": true,
+   "url": "https://www.saramin.co.kr/",
+   "source": "사람인",
+   "target": "사람인 · 샘플",
+   "company": "(샘플) 대성정밀화학",
+   "title": "공무팀 동력·유틸리티 설비 엔지니어",
+   "location": "경기 평택시 포승읍",
+   "region": "평택",
+   "deadline": "2026-12-08",
+   "deadline_text": "~ 12/08(화)",
+   "employment_type": "정규직",
+   "experience": "경력 3년 이상",
+   "work_schedule": "상근",
+   "score": 86,
+   "summary": [
+    "보일러·냉동기·공기압축기 등 동력설비 운영 및 에너지 절감 과제",
+    "경력 3년 이상, 공조냉동기계기사 또는 에너지관리기사 우대",
+    "평택 포승 주간 상근, 협력업체 공사 관리 포함"
+   ],
+   "strengths": [
+    "교번·로테이션 운전 최적화로 에너지 절감한 경험이 핵심 과제와 일치",
+    "협력업체 공사 관리·PTW 경험 보유"
+   ],
+   "warnings": [
+    "공조냉동기계기사/에너지관리기사 우대 — 보유 여부 확인 필요"
+   ],
+   "flags": [],
+   "confidence": "high",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "claude-haiku-5-5",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T08:02:10+09:00",
+    "cost_usd": 0.0013
+   },
+   "first_seen": "2026-12-04T08:02:10+09:00",
+   "last_seen": "2026-12-04T08:02:10+09:00",
+   "alt_urls": []
+  },
+  {
+   "id": "sample:3",
+   "sample": true,
+   "url": "https://www.saramin.co.kr/",
+   "source": "잡코리아",
+   "target": "잡코리아 · 샘플",
+   "company": "(샘플) 이음케미칼",
+   "title": "생산설비 보전(유틸리티) — 4조2교대",
+   "location": "충남 아산시 둔포면",
+   "region": "천안·아산",
+   "deadline": "2026-12-21",
+   "deadline_text": "~ 12/21(월)",
+   "employment_type": "정규직",
+   "experience": "경력 2~6년",
+   "work_schedule": "교대",
+   "score": 73,
+   "summary": [
+    "냉동기·공조·질소발생기 등 유틸리티 설비 순회점검 및 보전",
+    "경력 2~6년, 화학 공장 설비보전 경험",
+    "아산 둔포, 4조2교대 근무"
+   ],
+   "strengths": [
+    "PSA 질소발생장치·냉동기 운영 경험이 맞음",
+    "SPM 진동 진단 등 예지보전 경험 활용 가능"
+   ],
+   "warnings": [
+    "4조2교대 근무 (주간 상근 아님)"
+   ],
+   "flags": [],
+   "confidence": "high",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "claude-haiku-5-5",
+    "attempts": 1,
+    "analyzed_at": "2026-12-03T18:01:44+09:00",
+    "cost_usd": 0.0013
+   },
+   "first_seen": "2026-12-03T18:01:44+09:00",
+   "last_seen": "2026-12-04T08:02:10+09:00",
+   "alt_urls": []
+  },
+  {
+   "id": "sample:4",
+   "sample": true,
+   "url": "https://www.saramin.co.kr/",
+   "source": "사람인",
+   "target": "사람인 · 샘플",
+   "company": "(샘플) 그린워터솔루션",
+   "title": "수처리 플랜트 운영관리 책임자",
+   "location": "경기 안산시 단원구",
+   "region": "안산",
+   "deadline": "2026-12-31",
+   "deadline_text": "~ 12/31(목)",
+   "employment_type": "정규직",
+   "experience": "경력 8년 이상",
+   "work_schedule": "상근",
+   "score": 42,
+   "summary": [
+    "산업용 수처리 플랜트 운영 총괄 및 인허가 대응",
+    "경력 8년 이상, 수질환경기사 필수",
+    "안산 반월공단 주간 상근"
+   ],
+   "strengths": [
+    "수처리 설비 운영·트러블슈팅 경험은 직무와 관련 있음"
+   ],
+   "warnings": [
+    "경력 8년 이상 요구 — 현재 약 4년으로 미달",
+    "수질환경기사 필수 — 미보유 시 지원 불가"
+   ],
+   "flags": [
+    "OVER_EXPERIENCE",
+    "ENV_ENGINEER_REQUIRED"
+   ],
+   "confidence": "high",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "claude-haiku-5-5",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T08:02:10+09:00",
+    "cost_usd": 0.0013
+   },
+   "first_seen": "2026-12-04T08:02:10+09:00",
+   "last_seen": "2026-12-04T08:02:10+09:00",
+   "alt_urls": []
+  },
+  {
+   "id": "sample:5",
+   "sample": true,
+   "url": "https://www.saramin.co.kr/",
+   "source": "사람인",
+   "target": "사람인 · 샘플",
+   "company": "(샘플) 동남모빌리티",
+   "title": "차량 정비 A/S 기사",
+   "location": "경기 수원시 권선구",
+   "region": "수원",
+   "deadline": "2026-12-15",
+   "deadline_text": "~ 12/15(화)",
+   "employment_type": "정규직",
+   "experience": "경력 1년 이상",
+   "work_schedule": "상근",
+   "score": 18,
+   "summary": [
+    "승용차 정비 및 고객 차량 A/S",
+    "자동차정비 기능사 이상",
+    "수원 서비스센터 근무"
+   ],
+   "strengths": [],
+   "warnings": [
+    "생산설비가 아닌 차량 정비직"
+   ],
+   "flags": [
+    "VEHICLE_SERVICE"
+   ],
+   "confidence": "high",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "claude-haiku-5-5",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T08:02:10+09:00",
+    "cost_usd": 0.0013
+   },
+   "first_seen": "2026-12-04T08:02:10+09:00",
+   "last_seen": "2026-12-04T08:02:10+09:00",
+   "alt_urls": []
+  },
+  {
+   "id": "sample:6",
+   "sample": true,
+   "url": "https://www.saramin.co.kr/",
+   "source": "사람인",
+   "target": "사람인 · 샘플",
+   "company": "(샘플) 세진반도체소재",
+   "title": "Facility(Utility) 엔지니어 – 공조/냉동",
+   "location": "경기 오산시 가장동",
+   "region": "오산",
+   "deadline": null,
+   "deadline_text": "채용시 마감",
+   "employment_type": "정규직",
+   "experience": "경력 3~10년",
+   "work_schedule": "상근",
+   "score": 81,
+   "summary": [
+    "클린룸 공조(AHU)·냉동기·초순수 설비 운영 및 개선",
+    "경력 3~10년, 공조냉동 관련 경험",
+    "오산 주간 상근, 채용 시 마감"
+   ],
+   "strengths": [
+    "항온항습기·공조기 운영과 데이터 트렌드 분석 경험이 맞음",
+    "제조용수 경험이 초순수 설비로 확장 가능"
+   ],
+   "warnings": [
+    "반도체 초순수(UPW)는 제약 PW/WFI와 스펙 차이 있음"
+   ],
+   "flags": [],
+   "confidence": "high",
+   "status": "open",
+   "analysis": {
+    "status": "done",
+    "engine": "claude-haiku-5-5",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T08:02:10+09:00",
+    "cost_usd": 0.0013
+   },
+   "first_seen": "2026-12-04T08:02:10+09:00",
+   "last_seen": "2026-12-04T08:02:10+09:00",
+   "alt_urls": []
+  },
+  {
+   "id": "sample:7",
+   "sample": true,
+   "url": "https://www.saramin.co.kr/",
+   "source": "현대자동차",
+   "target": "현대자동차 · 샘플",
+   "company": "(샘플) 현대에코텍",
+   "title": "공무·설비기술 신입/경력 채용",
+   "location": "경기 화성시 남양읍",
+   "region": "화성",
+   "deadline": null,
+   "deadline_text": "",
+   "employment_type": "",
+   "experience": "",
+   "work_schedule": "미상",
+   "score": null,
+   "summary": [],
+   "strengths": [],
+   "warnings": [],
+   "flags": [],
+   "confidence": "",
+   "status": "open",
+   "analysis": {
+    "status": "pending",
+    "engine": "",
+    "attempts": 1,
+    "analyzed_at": "2026-12-04T08:02:10+09:00",
+    "cost_usd": 0.0013
+   },
+   "first_seen": "2026-12-04T08:02:10+09:00",
+   "last_seen": "2026-12-04T08:02:10+09:00",
+   "alt_urls": []
+  },
+  {
+   "id": "sample:8",
+   "sample": true,
+   "url": "https://www.saramin.co.kr/",
+   "source": "사람인",
+   "target": "사람인 · 샘플",
+   "company": "(샘플) 태광파인켐",
+   "title": "유틸리티 설비 운영",
+   "location": "경기 평택시",
+   "region": "평택",
+   "deadline": "2026-11-30",
+   "deadline_text": "~ 11/30(월)",
+   "employment_type": "정규직",
+   "experience": "경력 2년 이상",
+   "work_schedule": "상근",
+   "score": 10,
+   "summary": [
+    "유틸리티 운영",
+    "경력 2년 이상",
+    "평택 주간"
+   ],
+   "strengths": [
+    "유틸리티 운영 경험 일치"
+   ],
+   "warnings": [
+    "접수 마감된 공고"
+   ],
+   "flags": [
+    "CLOSED"
+   ],
+   "confidence": "high",
+   "status": "closed",
+   "analysis": {
+    "status": "done",
+    "engine": "claude-haiku-5-5",
+    "attempts": 1,
+    "analyzed_at": "2026-11-20T08:01:00+09:00",
+    "cost_usd": 0.0013
+   },
+   "first_seen": "2026-11-20T08:01:00+09:00",
+   "last_seen": "2026-12-04T08:02:10+09:00",
+   "alt_urls": []
+  }
+ ]
+}
