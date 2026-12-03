@@ -100,15 +100,16 @@ function sendDigest_(isTest) {
   const quota = MailApp.getRemainingDailyQuota();
   if (quota < 1) return { sent: false, message: '오늘 메일 발송 한도를 다 썼습니다.' };
 
+  // 제목·보낸사람에는 '채용/추천/공고' 같은 단어를 넣지 않는다 (받은편지함에서 눈에 덜 띄게)
   const parts = [];
-  if (jobs.length) parts.push(`${grades.join('·')} ${jobs.length}건`);
-  if (warnings.length) parts.push(`수집 경고 ${warnings.length}곳`);
-  const subject = (isTest ? '[테스트] ' : '') + `[채용 추천] ${parts.join(' · ') || '새 소식 없음'}`;
+  if (jobs.length || !warnings.length) parts.push(`${jobs.length}건`);
+  if (warnings.length) parts.push(`점검 ${warnings.length}곳`);
+  const subject = (isTest ? '[테스트] ' : '') + `[일일 브리핑] ${today} 정기 리포트 (${parts.join(' · ')})`;
   MailApp.sendEmail({
     to,
     subject,
     htmlBody: digestHtml_(cfg, jobs, warnings, isTest),
-    name: '채용공고 AI 추천',
+    name: '일일 브리핑',
   });
 
   if (!isTest && warnings.length) props.setProperty('LAST_WARN_MAIL', today);
