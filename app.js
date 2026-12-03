@@ -305,9 +305,11 @@
     box.replaceChildren();
     const lr = meta.last_run;
     if (!lr) { box.textContent = "실행 기록이 없습니다."; return; }
+    const usageText = meta.provider === "gemini"
+      ? `AI 호출 이번 실행 ${lr.run_calls ?? 0}회 / 이번 달 ${lr.month_calls ?? 0}회 (${meta.model}, 무료 티어)`
+      : `AI 비용 이번 실행 $${(lr.run_cost_usd || 0).toFixed(4)} / 이번 달 $${(lr.month_cost_usd || 0).toFixed(4)} (${meta.model || "-"})`;
     const p = el("p", null,
-      `마지막 실행: 신규 ${lr.new}건 · 분석 ${lr.analyzed}건 · 오류 ${lr.errors}건 · 분석 대기 ${lr.pending}건 · ` +
-      `AI 비용 이번 실행 $${(lr.run_cost_usd || 0).toFixed(4)} / 이번 달 $${(lr.month_cost_usd || 0).toFixed(4)} (${meta.model || "-"})`);
+      `마지막 실행: 신규 ${lr.new}건 · 분석 ${lr.analyzed}건 · 오류 ${lr.errors}건 · 분석 대기 ${lr.pending}건 · ${usageText}`);
     box.append(p);
     const t = el("table");
     t.innerHTML = "<thead><tr><th>수집 대상</th><th>발견</th><th>신규</th><th>상태</th></tr></thead>";
