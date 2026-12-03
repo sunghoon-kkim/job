@@ -249,15 +249,25 @@ function doPost(e) {
       case 'ingest': return ingest_(body.jobs || [], body.source || 'collector');
       case 'report': {           // Python 수집기의 대상별 목록 수집 결과 (0건 감시용)
         (body.reports || []).forEach(r => recordHealth_({ id: r.id, name: r.name, url: r.url }, Number(r.count) || 0, r.error || ''));
+        collectorFinished_('');
         return { recorded: (body.reports || []).length };
+      }
+      case 'collectorStart': {   // Python 수집기가 수집을 시작할 때 (정기 실행도 진행 표시에 나오게)
+        collectorStarted_(body.runId);
+        return { started: true };
       }
       case 'testNotify': return sendDigest_(true);
       case 'reanalyze': return reanalyze_(body.ids, !!body.all);
       case 'runNow': {
         if (isRunActive_()) return { run: runStatus_(), message: '이미 실행 중입니다. 진행 상황은 상단에 표시됩니다.' };
+        const gh = dispatchCollector_(); // GitHub 수집기(사람인·잡코리아·현대차·기아)도 같이 시작
         scheduleOnce_('runPipelineOnce', 5);
-        const run = setRun_({ state: 'scheduled', kind: 'manual', requestedAt: Date.now(), message: '시작 대기 중 (보통 1분 이내)' }, true);
-        return { run: Object.assign({ active: true, now: Date.now() }, run), message: '수집을 시작합니다. 진행 상황은 상단에 표시됩니다.' };
+        const run = setRun_({
+          state: 'scheduled', kind: 'manual', requestedAt: Date.now(), message: '시작 대기 중 (Google 예약 실행, 보통 1~3분)',
+          collector: gh.ok ? 'running' : '', ghRequestedAt: gh.ok ? Date.now() : 0, ghError: gh.error || '',
+        }, true);
+        const note = gh.ok ? 'GitHub 수집기도 함께 시작했습니다.' : gh.error ? `GitHub 수집기는 시작하지 못했습니다: ${gh.error}` : '';
+        return { run: Object.assign({ active: true, now: Date.now() }, run), message: `수집을 시작합니다. ${note}`.trim() };
       }
       default: throw new Error('알 수 없는 action: ' + body.action);
     }
@@ -476,6 +486,11 @@ function ingest_(jobs, source) {
     if (!isRunActive_()) {
       setRun_({ state: 'scheduled', kind: 'collector', requestedAt: Date.now(), collected: fresh.length,
         message: `수집기에서 새 공고 ${fresh.length}건 수신 → 분석 대기 중` }, true);
+    } else {
+      const cur = readRun_();
+      const patch = { collected: (cur.collected || 0) + fresh.length };
+      if (cur.state === 'collector') patch.message = `GitHub 수집기에서 새 공고 ${patch.collected}건 수신 → 곧 분석`;
+      setRun_(patch);
     }
   }
   log_('ingest', `${source}: 신규 ${fresh.length}건, 중복 ${skipped}건`);
@@ -532,14 +547,18 @@ function runDailyJobPipeline() {
     return;
   }
   const deadline = Date.now() + MAX_RUN_MS;
-  setRun_({
+  const carry = manual || prev.collector === 'running'
+    ? { collector: prev.collector || '', ghRequestedAt: prev.ghRequestedAt || 0, ghError: prev.ghError || '', gh: prev.gh, collected: prev.collected || 0 }
+    : { collected: 0 };
+  setRun_(Object.assign({
     state: 'collecting', kind: manual ? 'manual' : 'auto', requestedAt: prev.requestedAt || Date.now(),
-    startedAt: Date.now(), message: '수집 준비 중', collected: 0, analyzed: 0, merged: 0, failed: 0, remaining: 0,
-  }, true);
+    startedAt: Date.now(), message: '수집 준비 중', analyzed: 0, merged: 0, failed: 0, remaining: 0,
+  }, carry), true);
   try {
     const cfg = readConfig_();
+    const base = readRun_().collected || 0; // GitHub 수집기가 먼저 보낸 공고 수
     const collected = collectGasTargets_(cfg, Date.now() + MAX_RUN_MS * 0.4);
-    setRun_({ collected, message: `수집 완료: 새 공고 ${collected}건` });
+    setRun_({ collected: base + collected, message: `수집 완료: 새 공고 ${collected}건` });
     const r = analyzeQueue_(cfg, deadline);
     log_('pipeline', `수집 ${collected}건 / 분석 ${r.done}건, 중복 ${r.merged}건, 오류 ${r.failed}건, 남은 대기 ${r.remaining}건`);
     finishRun_(r);
@@ -555,7 +574,11 @@ function runDailyJobPipeline() {
 /** 대기열(Raw)만 분석. 매시간 트리거 + 수집기 수신 직후 + 시간 한도로 끊긴 실행의 이어하기 */
 function processQueue() {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(5000)) return;
+  if (!lock.tryLock(5000)) {
+    // 다른 실행(수집 파이프라인)이 돌고 있으면 대기열이 그냥 남지 않게 1분 뒤 다시 시도
+    if (queueStats_().pending > 0) scheduleOnce_('processQueueOnce', 60);
+    return;
+  }
   try {
     if (queueStats_().pending === 0) {
       const prev = readRun_();
@@ -563,9 +586,10 @@ function processQueue() {
       return;
     }
     const prev = readRun_();
-    if (prev.state === 'continuing') setRun_({ state: 'analyzing', message: '이어서 분석 중' });
+    if (['continuing', 'collector', 'analyzing'].includes(prev.state)) setRun_({ state: 'analyzing', message: '이어서 분석 중' });
     else setRun_({
       state: 'analyzing', kind: prev.state === 'scheduled' ? prev.kind : 'queue', requestedAt: prev.requestedAt || Date.now(),
+      collector: prev.state === 'scheduled' ? (prev.collector || '') : '', gh: prev.state === 'scheduled' ? prev.gh : undefined,
       startedAt: Date.now(), message: '대기열 분석 시작', collected: prev.state === 'scheduled' ? (prev.collected || 0) : 0,
       analyzed: 0, merged: 0, failed: 0, remaining: 0,
     }, true);
@@ -588,13 +612,20 @@ function finishRun_(r, progressed) {
     setRun_({ state: 'continuing', remaining: r.remaining, message: `남은 ${r.remaining}건은 1분 뒤 이어서 분석합니다` });
     return;
   }
+  if (cur.collector === 'running') { // GitHub 수집기가 아직 공고를 보내는 중 → 끝날 때까지 기다린다
+    setRun_({ state: 'collector', remaining: r.remaining || 0, message: collectorMessage_(cur) });
+    return;
+  }
   const parts = [];
-  if (cur.kind !== 'queue' && cur.kind !== 'collector') parts.push(`새 공고 ${cur.collected || 0}건`);
+  if (cur.kind !== 'queue') parts.push(`새 공고 ${cur.collected || 0}건`);
   parts.push(`분석 ${cur.analyzed || 0}건`);
   if (cur.merged) parts.push(`중복 묶음 ${cur.merged}건`);
   if (cur.failed) parts.push(`분석 실패 ${cur.failed}건`);
   if (r.remaining) parts.push(`남은 대기 ${r.remaining}건`);
-  setRun_({ state: 'done', finishedAt: Date.now(), remaining: r.remaining || 0, message: '완료: ' + parts.join(' · ') });
+  const ghNote = cur.collector === 'failed' ? ' · ⚠ GitHub 수집기 실패 (Actions 로그 확인)'
+    : cur.ghError ? ' · ⚠ GitHub 수집기 시작 실패: ' + cur.ghError : '';
+  setRun_({ state: cur.collector === 'failed' ? 'error' : 'done', finishedAt: Date.now(), remaining: r.remaining || 0,
+    message: '완료: ' + parts.join(' · ') + ghNote });
 }
 
 /** 1회성 트리거용 래퍼 (자기 트리거를 지우고 실행) */

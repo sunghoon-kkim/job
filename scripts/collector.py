@@ -103,6 +103,15 @@ class GasClient:
         return self._call("공고 전송", "POST", data=self._post({"action": "ingest", "source": "collector", "jobs": jobs}),
                           headers={"Content-Type": "text/plain;charset=utf-8"})
 
+    def start(self) -> None:
+        """수집 시작을 알린다 → 대시보드 진행 표시에 'GitHub 수집기 수집 중'이 뜬다 (실패해도 수집은 계속)"""
+        try:
+            self._call("시작 알림", "POST", retry=False, data=self._post({"action": "collectorStart",
+                                                                "runId": os.environ.get("GITHUB_RUN_ID", "")}),
+                       headers={"Content-Type": "text/plain;charset=utf-8"})
+        except Exception as e:
+            log.warning("시작 알림 실패 (수집은 계속): %s", e)
+
     def report(self, reports: list[dict]) -> dict:
         # 상태 보고는 다시 보내면 '연속 0건' 횟수가 두 번 셀 수 있어 재시도하지 않는다 (실패해도 수집에는 영향 없음)
         return self._call("상태 보고", "POST", retry=False, data=self._post({"action": "report", "reports": reports}),
@@ -233,17 +242,23 @@ def main() -> int:
             targets = [t for t in targets if args.target in t["name"]]
         log.info("수집 대상 %d곳, 기존 URL %d개", len(targets), len(known))
 
+        if not args.dry_run:
+            gas.start()
         total, reports = 0, []
-        for t in targets:
-            jobs, report = collect_target(fx, t, settings, known, limit)
-            reports.append(report)
-            if jobs:
-                total += send(gas, jobs, args.dry_run)
-        if reports and not args.dry_run and not args.target:  # 일부 대상만 돌린 시험 실행은 감시 기록에서 제외
-            try:
-                gas.report(reports)
-            except Exception as e:
-                log.warning("수집 상태 보고 실패: %s", e)
+        try:
+            for t in targets:
+                jobs, report = collect_target(fx, t, settings, known, limit)
+                reports.append(report)
+                if jobs:
+                    total += send(gas, jobs, args.dry_run)
+        finally:
+            # 끝났다는 보고는 중간에 오류가 나도 보낸다 (대시보드가 '수집 중'에 멈춰 있지 않게).
+            # 일부 대상만 돌린 시험 실행(--target)은 0건 감시 기록에서 빼고 종료만 알린다.
+            if not args.dry_run:
+                try:
+                    gas.report([] if args.target else reports)
+                except Exception as e:
+                    log.warning("수집 상태 보고 실패: %s", e)
         log.info("완료: 신규 %d건 %s", total, "(dry-run, 전송 안 함)" if args.dry_run else "전송")
         return 0
     finally:

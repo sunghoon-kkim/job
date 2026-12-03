@@ -343,7 +343,7 @@
   }
 
   // ── 실행 진행 표시 ─────────────────────────────────────────────────────────
-  const RUN_ICON = { scheduled: '⏳', collecting: '🔎', analyzing: '🤖', continuing: '⏸', done: '✅', error: '⚠' };
+  const RUN_ICON = { scheduled: '⏳', collecting: '🔎', analyzing: '🤖', continuing: '⏸', collector: '🛰', done: '✅', error: '⚠' };
   const POLL_MS = 8000;
 
   /** 서버에서 받은 실행 상태 반영. 진행 중이면 폴링 시작, 끝났으면 목록을 다시 불러온다 */
@@ -413,8 +413,15 @@
       if (r.state === 'analyzing' && !r.total) pct = 30;
       $('.run-icon', strip).textContent = RUN_ICON[r.state] || '⏳';
       $('.run-text', strip).textContent = r.message || '실행 중';
-      $('.run-meta', strip).textContent = `${KIND[r.kind] || '실행'} · 경과 ${fmtElapsed(now - since)}`
-        + (r.state === 'scheduled' && now - (r.requestedAt || now) > 3 * 60000 ? ' · 시작이 늦어지고 있어요 (Google 트리거 대기)' : '');
+      const meta = $('.run-meta', strip);
+      meta.textContent = `${KIND[r.kind] || '실행'} · 경과 ${fmtElapsed(now - since)}`
+        + (r.state === 'scheduled' && now - (r.requestedAt || now) > 4 * 60000 ? ' · 시작이 늦어지고 있어요 (Google 트리거 대기)' : '')
+        + (r.collector === 'running' && r.state !== 'collector' ? ' · GitHub 수집기도 실행 중' : '');
+      if (r.gh && r.gh.url) {
+        const a = document.createElement('a');
+        a.href = r.gh.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'GitHub 실행 기록';
+        meta.append(' · ', a);
+      }
       const bar = $('.run-bar span', strip);
       bar.parentElement.classList.toggle('indeterminate', pct === null);
       bar.style.width = pct === null ? '' : `${pct}%`;

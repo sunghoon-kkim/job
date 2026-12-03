@@ -151,6 +151,18 @@ AI는 판정만 하고, 점수와 등급은 `Code.gs`의 `buildJobRecord_()`가 
 수집은 실행할 때마다 검색 결과 URL을 새로 열어 그 시점의 공고를 읽습니다. 사람인(`recruitSort=reg_dt`)과 잡코리아(`ord=RegDtDesc`) 기본 URL은 **최신 등록순**이라 최근 공고부터 봅니다.
 시간을 바꾸려면 `Code.gs`의 `setup()` 트리거(`atHour`)와 `collect.yml`의 `cron`(UTC 기준, KST−9시간)을 고친 뒤 `setup()`을 다시 실행하세요.
 
+## '지금 수집' 버튼으로 GitHub 수집기까지 실행 (선택)
+
+사람인·잡코리아·현대차·기아는 GitHub Actions 수집기가 수집합니다. 아래를 한 번 설정하면 대시보드의 ▶ 지금 수집 버튼이 GitHub 수집기도 함께 실행하고, 진행 상황(대기 → 수집 중 → 분석 → 완료)을 같은 진행창에 보여 줍니다. 설정하지 않으면 버튼은 Apps Script 대상(삼성 등)만 수집합니다.
+
+1. GitHub ▸ 프로필 사진 ▸ **Settings ▸ Developer settings ▸ Personal access tokens ▸ Fine-grained tokens ▸ Generate new token**
+   - Token name: `job-collector` · Expiration: 원하는 기간 (만료되면 새로 만들어 바꿔 넣기)
+   - Repository access: **Only select repositories** ▸ 이 저장소
+   - Permissions ▸ Repository permissions ▸ **Actions: Read and write** (나머지는 그대로)
+2. 만들어진 토큰(`github_pat_…`)을 Apps Script ▸ 프로젝트 설정 ▸ 스크립트 속성에 `GH_TOKEN`으로 추가
+   - 저장소가 `sunghoon-kkim/job`이 아니면 `GH_REPO`(예: `내아이디/저장소`)도 추가
+3. 저장만 하면 됩니다 (재배포 불필요).
+
 ## 알림 · 품질 기능
 
 | 기능 | 동작 | 설정 (⚙ 조건 설정 ▸ 알림·운영) |

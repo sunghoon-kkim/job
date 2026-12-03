@@ -177,8 +177,9 @@ function digestHtml_(cfg, jobs, warnings, isTest) {
  *   requestedAt/startedAt/updatedAt/finishedAt : 밀리초 타임스탬프
  */
 const RUN_KEY = 'RUN_STATUS';
-const RUN_ACTIVE = ['scheduled', 'collecting', 'analyzing', 'continuing'];
-const RUN_STALE_MS = 8 * 60 * 1000; // 실행 중 표시가 이만큼 갱신되지 않으면 중단된 것으로 본다
+const RUN_ACTIVE = ['scheduled', 'collecting', 'analyzing', 'continuing', 'collector'];
+const RUN_STALE_MS = 8 * 60 * 1000;        // 실행 중 표시가 이만큼 갱신되지 않으면 중단된 것으로 본다
+const COLLECTOR_STALE_MS = 35 * 60 * 1000; // GitHub 수집기 기다림의 한도 (workflow timeout 30분 + 여유)
 
 function readRun_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(RUN_KEY) || '{}'); }
@@ -196,8 +197,12 @@ function setRun_(patch, reset) {
 
 /** 화면에 내보낼 상태 (오래 갱신 안 된 '실행 중'은 중단으로 표시) */
 function runStatus_() {
-  const r = readRun_();
-  if (RUN_ACTIVE.includes(r.state) && r.state !== 'scheduled' && Date.now() - (r.updatedAt || 0) > RUN_STALE_MS) {
+  let r = readRun_();
+  if (r.collector === 'running') r = checkCollectorRun_(r) || r;
+  if (r.state === 'collector' && Date.now() - (r.updatedAt || 0) > COLLECTOR_STALE_MS) {
+    r.state = 'error';
+    r.message = 'GitHub 수집기 응답이 없습니다. Actions 탭에서 실행 기록을 확인하세요.';
+  } else if (RUN_ACTIVE.includes(r.state) && !['scheduled', 'collector'].includes(r.state) && Date.now() - (r.updatedAt || 0) > RUN_STALE_MS) {
     r.state = 'error';
     r.message = '실행이 응답 없이 멈췄습니다 (시간 초과로 추정). Log 시트를 확인하세요.';
   }
@@ -209,4 +214,117 @@ function runStatus_() {
 function isRunActive_() {
   const r = runStatus_();
   return r.active && !(r.state === 'scheduled' && Date.now() - (r.requestedAt || 0) > RUN_STALE_MS);
+}
+
+// ─── GitHub 수집기 (사람인·잡코리아·현대차·기아) 원격 실행 ────────────────────
+/**
+ * 스크립트 속성
+ *   GH_TOKEN    GitHub fine-grained 토큰 (이 저장소만, 권한 Actions: Read and write). 없으면 GitHub 수집기는 건너뜀
+ *   GH_REPO     'owner/repo' (기본 sunghoon-kkim/job)
+ *   GH_WORKFLOW 워크플로 파일 이름 (기본 collect.yml)
+ */
+const GH_DEFAULT_REPO = 'sunghoon-kkim/job';
+
+function ghConf_() {
+  const p = PropertiesService.getScriptProperties();
+  return {
+    token: (p.getProperty('GH_TOKEN') || '').trim(),
+    repo: (p.getProperty('GH_REPO') || GH_DEFAULT_REPO).trim(),
+    workflow: (p.getProperty('GH_WORKFLOW') || 'collect.yml').trim(),
+  };
+}
+
+function ghApi_(path, method, payload) {
+  const g = ghConf_();
+  const res = UrlFetchApp.fetch(`https://api.github.com/repos/${g.repo}${path}`, {
+    method: method || 'get',
+    muteHttpExceptions: true,
+    contentType: 'application/json',
+    payload: payload ? JSON.stringify(payload) : undefined,
+    headers: { Authorization: 'Bearer ' + g.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+  });
+  return { code: res.getResponseCode(), text: res.getContentText() };
+}
+
+/** workflow_dispatch 로 수집기 실행. 반환 { ok, error } (토큰이 없으면 둘 다 비어 있음 = 건너뜀) */
+function dispatchCollector_() {
+  const g = ghConf_();
+  if (!g.token) return { ok: false, error: '' };
+  try {
+    const r = ghApi_(`/actions/workflows/${encodeURIComponent(g.workflow)}/dispatches`, 'post', { ref: 'main' });
+    if (r.code === 204) return { ok: true };
+    const hint = r.code === 401 ? '토큰이 틀렸거나 만료됨'
+      : r.code === 403 ? '토큰에 Actions 쓰기 권한이 없음'
+      : r.code === 404 ? `저장소(${g.repo})나 워크플로(${g.workflow})를 찾을 수 없음 — 토큰의 저장소 접근 범위 확인`
+      : r.code === 422 ? '워크플로에 workflow_dispatch가 없거나 main 브랜치가 없음' : `HTTP ${r.code}`;
+    log_('github 오류', `수집기 실행 요청 실패: ${hint} · ${r.text.slice(0, 200)}`);
+    return { ok: false, error: hint };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message || e).slice(0, 120) };
+  }
+}
+
+/** GitHub 실행 상태 확인 (30초에 한 번). 실패·종료를 알아채 기다림을 끝낸다 */
+function checkCollectorRun_(r) {
+  const g = ghConf_();
+  if (!g.token || Date.now() - ((r.gh && r.gh.checkedAt) || 0) < 30000) return null;
+  try {
+    let run = null;
+    if (r.ghRunId) { // 수집기가 시작 알림에 보낸 실행 ID → 정확히 그 실행만 본다
+      const res = ghApi_(`/actions/runs/${encodeURIComponent(r.ghRunId)}`);
+      if (res.code !== 200) return null;
+      run = JSON.parse(res.text);
+    } else {         // 버튼으로 실행을 요청했지만 아직 시작 알림이 오기 전 → 요청 이후 만들어진 실행
+      const res = ghApi_(`/actions/workflows/${encodeURIComponent(g.workflow)}/runs?event=workflow_dispatch&per_page=3`);
+      if (res.code !== 200) return null;
+      const since = (r.ghRequestedAt || r.requestedAt || 0) - 60000;
+      run = (JSON.parse(res.text).workflow_runs || []).find(w => Date.parse(w.created_at) >= since) || null;
+    }
+    const gh = run
+      ? { checkedAt: Date.now(), status: run.status, conclusion: run.conclusion || '', url: run.html_url }
+      : { checkedAt: Date.now(), status: 'requested', conclusion: '', url: '' };
+    const patch = { gh };
+    if (run && run.status === 'completed') {
+      // 정상 종료면 보통 report가 먼저 와서 collector가 done이 된다. 여기까지 왔으면 보고 없이 끝난 것
+      patch.collector = run.conclusion === 'success' ? 'done' : 'failed';
+    } else if (r.state === 'collector') {
+      patch.message = collectorMessage_(Object.assign({}, r, { gh }));
+    }
+    const next = setRun_(patch);
+    if (patch.collector && next.state === 'collector' && queueStats_().pending === 0) {
+      finishRun_({ remaining: 0 });
+      return readRun_();
+    }
+    return next;
+  } catch (e) { return null; }
+}
+
+function collectorMessage_(r) {
+  const st = r.gh && r.gh.status;
+  const phase = st === 'in_progress' || (!st && r.ghRunId) ? '수집 중' // 시작 알림이 왔으면 이미 수집 중
+    : st === 'queued' || st === 'requested' || !st ? '시작 대기 중' : '마무리 중';
+  const got = r.collected ? ` · 지금까지 새 공고 ${r.collected}건` : '';
+  return `GitHub 수집기 ${phase} (사람인·잡코리아·현대차·기아, 보통 3~8분)${got}`;
+}
+
+/** 수집기 시작 알림 (정기 실행일 때도 진행 표시가 나오게) */
+function collectorStarted_(runId) {
+  const cur = readRun_();
+  const ghRunId = runId ? String(runId) : '';
+  if (RUN_ACTIVE.includes(cur.state)) {
+    const patch = { collector: 'running', ghRunId, ghRequestedAt: cur.ghRequestedAt || Date.now(), gh: null };
+    if (cur.state === 'collector') patch.message = collectorMessage_(Object.assign({}, cur, patch));
+    setRun_(patch);
+    return;
+  }
+  setRun_({ state: 'collector', kind: 'collector', requestedAt: Date.now(), startedAt: Date.now(), collector: 'running',
+    ghRunId, ghRequestedAt: Date.now(), collected: 0, analyzed: 0, merged: 0, failed: 0, message: 'GitHub 수집기 수집 중' }, true);
+}
+
+/** 수집기 종료 보고 (report). 분석할 것이 남아 있으면 processQueue가 마무리한다 */
+function collectorFinished_(error) {
+  const cur = readRun_();
+  if (cur.collector !== 'running') return;
+  setRun_({ collector: error ? 'failed' : 'done' });
+  if (cur.state === 'collector' && queueStats_().pending === 0) finishRun_({ remaining: 0 });
 }
