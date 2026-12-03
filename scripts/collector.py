@@ -38,7 +38,7 @@ import requests
 from collectors import REGISTRY, Fetcher, norm_url, resolve
 
 MAX_BODY_CHARS = 15000
-BATCH_SIZE = 10
+BATCH_SIZE = 5  # 한 번에 보내는 공고 수 (작을수록 요청 하나가 빨리 끝남)
 log = logging.getLogger("collector")
 
 
@@ -59,34 +59,54 @@ def passes_prefilter(item: dict, keywords: list[str], title_exclude: list[str]) 
 
 # ─── Apps Script 통신 ────────────────────────────────────────────────────────
 class GasClient:
+    """Apps Script 웹앱 호출.
+
+    Apps Script는 오래 쉬었다가 처음 깨어날 때(콜드 스타트)나 Google 쪽이 붐빌 때 응답이 1분 넘게 걸리기도 한다.
+    그래서 응답 대기를 넉넉히(연결 20초 · 응답 180초) 잡고, 시간 초과·연결 오류·5xx는 간격을 늘려 가며 다시 시도한다.
+    다시 보내도 안전하다: ingest는 서버가 URL로 중복을 걸러 내고, urls는 읽기 전용이다.
+    """
+    TIMEOUT = (20, 180)        # (연결, 응답 대기) 초
+    RETRY_WAITS = (10, 30, 60)  # 재시도 전 대기 초 → 최대 4번 시도
+
     def __init__(self, url: str, token: str):
         self.url = url
         self.token = token
         self.s = requests.Session()
 
-    def report(self, reports: list[dict]) -> dict:
-        body = json.dumps({"action": "report", "token": self.token, "reports": reports}, ensure_ascii=False).encode("utf-8")
-        r = self.s.post(self.url, data=body, timeout=60, headers={"Content-Type": "text/plain;charset=utf-8"})
-        return self._unwrap(r)
+    def _call(self, what: str, method: str, retry: bool = True, **kw) -> dict:
+        waits = self.RETRY_WAITS if retry else ()
+        for attempt in range(len(waits) + 1):
+            t0 = time.time()
+            try:
+                r = self.s.request(method, self.url, timeout=self.TIMEOUT, **kw)
+                if r.status_code >= 500:
+                    raise requests.HTTPError(f"HTTP {r.status_code}", response=r)
+                data = self._unwrap(r)
+                log.debug("  Apps Script %s %.1f초", what, time.time() - t0)
+                return data
+            except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as e:
+                took = time.time() - t0
+                if attempt >= len(waits):
+                    raise RuntimeError(f"Apps Script {what} 요청 실패 ({len(waits) + 1}번 시도): {e}") from e
+                log.warning("  Apps Script %s 응답 지연·오류 (%.0f초, %s) → %d초 뒤 다시 시도 (%d/%d)",
+                            what, took, type(e).__name__, waits[attempt], attempt + 1, len(waits))
+                time.sleep(waits[attempt])
+        return {}
+
+    def _post(self, payload: dict) -> bytes:
+        return json.dumps({**payload, "token": self.token}, ensure_ascii=False).encode("utf-8")
 
     def get_state(self) -> dict:
-        r = self.s.get(self.url, params={"action": "urls", "token": self.token}, timeout=60)
-        return self._unwrap(r)
+        return self._call("설정·URL 조회", "GET", params={"action": "urls", "token": self.token})
 
     def ingest(self, jobs: list[dict]) -> dict:
-        body = json.dumps({"action": "ingest", "token": self.token, "source": "collector", "jobs": jobs},
-                          ensure_ascii=False).encode("utf-8")
-        for attempt in range(3):
-            try:
-                r = self.s.post(self.url, data=body, timeout=120,
-                                headers={"Content-Type": "text/plain;charset=utf-8"})
-                return self._unwrap(r)
-            except (requests.RequestException, RuntimeError) as e:
-                if attempt == 2:
-                    raise
-                log.warning("  전송 재시도 (%s)", e)
-                time.sleep(5 * (attempt + 1))
-        return {}
+        return self._call("공고 전송", "POST", data=self._post({"action": "ingest", "source": "collector", "jobs": jobs}),
+                          headers={"Content-Type": "text/plain;charset=utf-8"})
+
+    def report(self, reports: list[dict]) -> dict:
+        # 상태 보고는 다시 보내면 '연속 0건' 횟수가 두 번 셀 수 있어 재시도하지 않는다 (실패해도 수집에는 영향 없음)
+        return self._call("상태 보고", "POST", retry=False, data=self._post({"action": "report", "reports": reports}),
+                          headers={"Content-Type": "text/plain;charset=utf-8"})
 
     @staticmethod
     def _unwrap(r: requests.Response) -> dict:
@@ -94,7 +114,7 @@ class GasClient:
         try:
             data = r.json()
         except ValueError:
-            raise RuntimeError("Apps Script 응답이 JSON이 아닙니다. 웹앱 액세스 권한(모든 사용자)을 확인하세요.")
+            raise RuntimeError("Apps Script 응답이 JSON이 아닙니다. 웹앱 액세스 권한(모든 사용자)과 배포 URL을 확인하세요.")
         if not data.get("ok"):
             raise RuntimeError(data.get("error") or "Apps Script 오류")
         return data
@@ -159,7 +179,11 @@ def send(gas: GasClient | None, batch: list[dict], dry_run: bool) -> int:
         return len(batch)
     added = 0
     for i in range(0, len(batch), BATCH_SIZE):
-        r = gas.ingest(batch[i:i + BATCH_SIZE])
+        try:
+            r = gas.ingest(batch[i:i + BATCH_SIZE])
+        except RuntimeError as e:  # 한 묶음이 끝내 실패해도 나머지는 계속 보낸다 (못 보낸 공고는 다음 실행에서 다시 수집됨)
+            log.error("  전송 실패 %d건: %s", len(batch[i:i + BATCH_SIZE]), e)
+            continue
         log.info("  전송: 신규 %s건, 중복 %s건", r.get("added"), r.get("skipped"))
         added += int(r.get("added") or 0)
     return added
