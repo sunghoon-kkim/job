@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+채용공고 하이브리드 수집기
+==========================
+
+Apps Script(UrlFetchApp)로 가져오기 어려운 사이트(봇 차단, JS 렌더링, 대기열·세션)를 대신 수집해
+Code.gs 웹앱의 doPost(action=ingest)로 본문을 보냅니다. AI 분석은 Apps Script가 합니다.
+
+  1) 웹앱 doGet(action=urls) → Config 시트의 수집 대상 + 이미 수집한 URL 목록
+  2) 수집 방식이 python / browser 인 대상만, 사이트 모듈(scripts/collectors/)로 목록 수집
+  3) 제목 사전 제외어 · 키워드 필터 → 이미 있는 URL 제외 → 새 공고만 상세 본문 수집
+  4) doPost(action=ingest)로 전송 → Raw 대기열 → Apps Script가 Gemini 분석 → Jobs 시트
+
+사용법
+  export APPS_SCRIPT_URL="https://script.google.com/macros/s/…/exec"
+  export APPS_SCRIPT_TOKEN="…"              # Apps Script 스크립트 속성 API_TOKEN과 같은 값
+  python scripts/collector.py                # 전체 실행
+  python scripts/collector.py --target 기아 --limit 5
+  python scripts/collector.py --dry-run      # 전송하지 않고 결과만 출력
+  python scripts/collector.py --include-gas  # 방식이 gas인 대상도 이쪽에서 수집
+
+  # Apps Script 없이 모듈만 시험 (설정 대신 URL 직접 지정)
+  python scripts/collector.py --try-url https://career.kia.com/apply/applyList.kc --limit 3
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import re
+import sys
+import time
+
+import requests
+
+from collectors import REGISTRY, Fetcher, norm_url, resolve
+
+MAX_BODY_CHARS = 15000
+BATCH_SIZE = 10
+log = logging.getLogger("collector")
+
+
+def split_list(s: str | None) -> list[str]:
+    return [x.strip() for x in re.split(r"[,\n]", s or "") if x.strip()]
+
+
+def passes_prefilter(item: dict, keywords: list[str], title_exclude: list[str]) -> bool:
+    """Collectors.gs의 passesPrefilter_와 같은 규칙"""
+    title = item.get("title", "")
+    if any(w in title for w in title_exclude):
+        return False
+    if not keywords:
+        return True
+    text = (item.get("match_text") or f"{title} {item.get('extra', '')}").lower()
+    return any(k.lower() in text for k in keywords)
+
+
+# ─── Apps Script 통신 ────────────────────────────────────────────────────────
+class GasClient:
+    def __init__(self, url: str, token: str):
+        self.url = url
+        self.token = token
+        self.s = requests.Session()
+
+    def report(self, reports: list[dict]) -> dict:
+        body = json.dumps({"action": "report", "token": self.token, "reports": reports}, ensure_ascii=False).encode("utf-8")
+        r = self.s.post(self.url, data=body, timeout=60, headers={"Content-Type": "text/plain;charset=utf-8"})
+        return self._unwrap(r)
+
+    def get_state(self) -> dict:
+        r = self.s.get(self.url, params={"action": "urls", "token": self.token}, timeout=60)
+        return self._unwrap(r)
+
+    def ingest(self, jobs: list[dict]) -> dict:
+        body = json.dumps({"action": "ingest", "token": self.token, "source": "collector", "jobs": jobs},
+                          ensure_ascii=False).encode("utf-8")
+        for attempt in range(3):
+            try:
+                r = self.s.post(self.url, data=body, timeout=120,
+                                headers={"Content-Type": "text/plain;charset=utf-8"})
+                return self._unwrap(r)
+            except (requests.RequestException, RuntimeError) as e:
+                if attempt == 2:
+                    raise
+                log.warning("  전송 재시도 (%s)", e)
+                time.sleep(5 * (attempt + 1))
+        return {}
+
+    @staticmethod
+    def _unwrap(r: requests.Response) -> dict:
+        r.raise_for_status()
+        try:
+            data = r.json()
+        except ValueError:
+            raise RuntimeError("Apps Script 응답이 JSON이 아닙니다. 웹앱 액세스 권한(모든 사용자)을 확인하세요.")
+        if not data.get("ok"):
+            raise RuntimeError(data.get("error") or "Apps Script 오류")
+        return data
+
+
+# ─── 수집 ────────────────────────────────────────────────────────────────────
+def collect_target(fx: Fetcher, t: dict, settings: dict, known: set[str], limit: int) -> tuple[list[dict], dict]:
+    """반환: (보낼 공고 목록, 수집 상태 보고). 보고의 count는 필터 전 목록 건수 → Apps Script가 0건 연속을 감시"""
+    col = resolve(t)
+    browser = col.requires_browser or t.get("runner") == "browser"
+    log.info("▶ %s  [파서 %s · %s]", t["name"], col.name, "browser" if browser else "requests")
+
+    own_kw = split_list(t.get("keywords"))
+    keywords = own_kw or (split_list(settings.get("keywords")) if col.keyword_filter else [])
+    title_exclude = split_list(settings.get("title_exclude"))
+
+    report = {"id": t.get("id"), "name": t["name"], "url": t["url"], "count": 0, "error": ""}
+    try:
+        items = col.list(fx, t, browser)
+    except Exception as e:  # 한 사이트가 깨져도 나머지는 계속
+        log.warning("  목록 수집 실패: %s", e)
+        report["error"] = str(e)[:200]
+        return [], report
+    report["count"] = len(items)
+    if not items:
+        log.warning("  ⚠ 목록이 0건입니다. 사이트 구조가 바뀌었는지 확인하세요.")
+    passed = [it for it in items if passes_prefilter(it, keywords, title_exclude)]
+    fresh = [it for it in passed if norm_url(it["url"]) not in known][:limit]
+    log.info("  목록 %d → 필터 통과 %d → 신규 %d", len(items), len(passed), len(fresh))
+
+    jobs = []
+    for it in fresh:
+        body = ""
+        if not it.get("no_detail"):
+            try:
+                body = col.detail(fx, it, browser)
+            except Exception as e:
+                log.warning("  상세 실패 %s (%s)", it["url"], e)
+        text = (f"[목록 정보] {it['extra']}\n\n" if it.get("extra") else "") + body
+        job = {
+            "url": norm_url(it["url"]),
+            "title": it.get("title", ""),
+            "company": it.get("company", ""),
+            "location": it.get("location", ""),
+            "deadline": it.get("deadline", ""),
+            "workType": it.get("work_type", ""),
+            "source": t["name"],
+            "body": text[:MAX_BODY_CHARS],
+            "images": it.get("images", [])[:8],
+        }
+        known.add(job["url"])
+        jobs.append(job)
+        log.debug("  - %s | %s (%d자, 이미지 %d)", job["company"], job["title"], len(text), len(job["images"]))
+    return jobs, report
+
+
+def send(gas: GasClient | None, batch: list[dict], dry_run: bool) -> int:
+    if dry_run or gas is None:
+        for j in batch:
+            print(json.dumps({**j, "body": j["body"][:300] + ("…" if len(j["body"]) > 300 else ""), "images": j.get("images", [])[:3]},
+                             ensure_ascii=False, indent=1))
+        return len(batch)
+    added = 0
+    for i in range(0, len(batch), BATCH_SIZE):
+        r = gas.ingest(batch[i:i + BATCH_SIZE])
+        log.info("  전송: 신규 %s건, 중복 %s건", r.get("added"), r.get("skipped"))
+        added += int(r.get("added") or 0)
+    return added
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="채용공고 하이브리드 수집기")
+    ap.add_argument("--target", help="이름에 이 문자열이 들어간 대상만")
+    ap.add_argument("--limit", type=int, help="대상당 최대 신규 공고 수 (기본: Config의 max_per_target)")
+    ap.add_argument("--include-gas", action="store_true", help="방식이 gas인 대상도 수집")
+    ap.add_argument("--dry-run", action="store_true", help="전송하지 않고 출력만")
+    ap.add_argument("--try-url", help="Apps Script 없이 이 URL 하나만 모듈로 수집해 출력 (테스트용)")
+    ap.add_argument("--parser", default="auto", help=f"--try-url과 함께: {', '.join(REGISTRY)} 또는 auto")
+    ap.add_argument("--keywords", default="", help="--try-url과 함께: 키워드 필터 (쉼표 구분)")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    args = ap.parse_args()
+
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
+                        format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
+
+    fx = Fetcher()
+    try:
+        if args.try_url:
+            t = {"name": "try", "url": args.try_url, "parser": args.parser, "runner": "python",
+                 "keywords": args.keywords}
+            jobs, report = collect_target(fx, t, {}, set(), args.limit or 3)
+            log.info("목록 %d건 (오류: %s)", report["count"], report["error"] or "없음")
+            send(None, jobs, True)
+            return 0
+
+        url = os.environ.get("APPS_SCRIPT_URL", "").strip()
+        token = os.environ.get("APPS_SCRIPT_TOKEN", "").strip()
+        if not url:
+            log.error("APPS_SCRIPT_URL 환경변수가 없습니다. (모듈만 시험하려면 --try-url 사용)")
+            return 2
+
+        gas = GasClient(url, token)
+        state = gas.get_state()
+        cfg = state["config"]
+        settings = cfg.get("settings", {})
+        known = {norm_url(u) for u in state.get("urls", [])}
+        limit = args.limit or int(settings.get("max_per_target") or 20)
+        runners = {"python", "browser"} | ({"gas"} if args.include_gas else set())
+
+        targets = [t for t in cfg["targets"] if t.get("enabled") and t.get("runner") in runners]
+        if args.target:
+            targets = [t for t in targets if args.target in t["name"]]
+        log.info("수집 대상 %d곳, 기존 URL %d개", len(targets), len(known))
+
+        total, reports = 0, []
+        for t in targets:
+            jobs, report = collect_target(fx, t, settings, known, limit)
+            reports.append(report)
+            if jobs:
+                total += send(gas, jobs, args.dry_run)
+        if reports and not args.dry_run and not args.target:  # 일부 대상만 돌린 시험 실행은 감시 기록에서 제외
+            try:
+                gas.report(reports)
+            except Exception as e:
+                log.warning("수집 상태 보고 실패: %s", e)
+        log.info("완료: 신규 %d건 %s", total, "(dry-run, 전송 안 함)" if args.dry_run else "전송")
+        return 0
+    finally:
+        fx.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

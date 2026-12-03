@@ -1,1 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>나의 채용공고 AI 추천 대시보드</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>채용공고 AI 추천</h1>
+      <span id="syncInfo" class="sync-info">불러오는 중…</span>
+    </div>
+    <div class="top-actions">
+      <button id="btnRefresh" class="btn ghost" title="새로고침">↻ 새로고침</button>
+      <button id="btnRun" class="btn ghost" title="Apps Script 수집·분석을 지금 실행">▶ 지금 수집</button>
+      <button id="btnSettings" class="btn primary">⚙ 조건 설정</button>
+    </div>
+  </header>
 
+  <div id="banner" class="banner" hidden></div>
+  <div id="healthBanner" class="banner warn" hidden></div>
+
+  <main>
+    <section class="stats" aria-label="요약">
+      <div class="stat"><span class="stat-label">오늘 새로 수집</span><strong id="statToday">0</strong></div>
+      <div class="stat accent"><span class="stat-label">AI 강력 추천</span><strong id="statStrong">0</strong></div>
+      <div class="stat"><span class="stat-label">관심 공고</span><strong id="statLiked">0</strong></div>
+      <div class="stat"><span class="stat-label">지원 완료</span><strong id="statApplied">0</strong></div>
+    </section>
+
+    <nav class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-tab="all" class="active">전체 <span class="count"></span></button>
+      <button role="tab" data-tab="강력 추천">강력 추천 <span class="count"></span></button>
+      <button role="tab" data-tab="검토 추천">검토 추천 <span class="count"></span></button>
+      <button role="tab" data-tab="조건부/감점">조건부/감점 <span class="count"></span></button>
+      <button role="tab" data-tab="제외됨">제외된 공고 보기 <span class="count"></span></button>
+    </nav>
+
+    <section class="filters">
+      <input id="search" type="search" placeholder="기업명·공고명·요약 검색" />
+      <select id="sort" aria-label="정렬">
+        <option value="score">적합도 점수순</option>
+        <option value="deadline">마감일 임박순</option>
+        <option value="recent">최근 수집순</option>
+      </select>
+      <select id="region" aria-label="근무지">
+        <option value="">근무지 전체</option>
+        <option value="__preferred">희망 근무지만</option>
+      </select>
+      <select id="statusFilter" aria-label="상태">
+        <option value="">상태 전체</option>
+        <option value="미확인">미확인</option>
+        <option value="관심">관심</option>
+        <option value="지원완료">지원완료</option>
+        <option value="숨김">숨김</option>
+      </select>
+      <label class="toggle"><input id="hideHidden" type="checkbox" checked /> <span>숨김 공고 제외</span></label>
+      <label class="toggle"><input id="hideClosed" type="checkbox" /> <span>마감 지난 공고 제외</span></label>
+    </section>
+
+    <section id="list" class="job-list" aria-live="polite"></section>
+    <p id="empty" class="empty" hidden>조건에 맞는 공고가 없습니다.</p>
+  </main>
+
+  <!-- 조건 설정 모달 -->
+  <dialog id="settings" class="modal">
+    <form method="dialog" class="modal-inner" id="settingsForm">
+      <header class="modal-head">
+        <h2>필터 · 조건 설정</h2>
+        <button type="button" class="icon-btn" id="btnCloseSettings" aria-label="닫기">✕</button>
+      </header>
+
+      <nav class="modal-tabs" id="settingsTabs">
+        <button type="button" data-pane="profile" class="active">내 프로필</button>
+        <button type="button" data-pane="hard">즉시 제외 조건</button>
+        <button type="button" data-pane="penalty">감점 조건</button>
+        <button type="button" data-pane="targets">수집 대상</button>
+        <button type="button" data-pane="ops">알림 · 운영</button>
+        <button type="button" data-pane="connect">연결</button>
+      </nav>
+
+      <div class="modal-body">
+        <section class="pane active" data-pane="profile">
+          <p class="hint">AI가 공고를 평가할 때 그대로 프롬프트에 들어가는 내용입니다.</p>
+          <div id="profileFields"></div>
+        </section>
+
+        <section class="pane" data-pane="hard">
+          <p class="hint">켜져 있는 조건에 해당하는 공고는 <b>제외됨</b> 등급이 되어 추천 목록에서 빠집니다. 공고에 근거가 분명할 때만 적용됩니다.</p>
+          <div id="hardRules" class="rule-list"></div>
+          <button type="button" class="btn ghost small" data-add="hard">＋ 제외 조건 추가</button>
+        </section>
+
+        <section class="pane" data-pane="penalty">
+          <p class="hint">해당하면 제외하지 않고 적합도 점수에서 지정한 점수를 빼고, 카드에 경고 배지를 표시합니다.</p>
+          <div id="penaltyRules" class="rule-list"></div>
+          <button type="button" class="btn ghost small" data-add="penalty">＋ 감점 조건 추가</button>
+        </section>
+
+        <section class="pane" data-pane="targets">
+          <p class="hint">
+            <b>gas</b>: Apps Script가 직접 수집 (사람인 등 정적 페이지) ·
+            <b>python</b>: Python 수집기(requests) ·
+            <b>browser</b>: Python 수집기 + 헤드리스 브라우저 (JS로 그리는 기업 채용 사이트)
+          </p>
+          <div id="targets" class="rule-list"></div>
+          <button type="button" class="btn ghost small" data-add="target">＋ 수집 대상 추가</button>
+        </section>
+
+        <section class="pane" data-pane="ops">
+          <p class="hint">새 추천 공고와 수집 이상 경고를 매일 09시·19시에 메일로 보냅니다 (보낼 내용이 있을 때만, 한 번 보낸 공고는 다시 보내지 않음).</p>
+          <div id="opsFields"></div>
+          <div class="row-actions">
+            <button type="button" class="btn ghost small" id="btnTestMail">✉ 테스트 메일 보내기</button>
+            <small class="hint">설정을 바꿨다면 먼저 저장한 뒤 누르세요.</small>
+          </div>
+          <h3 class="sub-title">수집 상태</h3>
+          <p class="hint">목록이 0건이거나 실패한 실행이 연속되면 경고합니다. (키워드 필터 통과 0건은 정상으로 봅니다)</p>
+          <div id="healthTable"></div>
+        </section>
+
+        <section class="pane" data-pane="connect">
+          <label class="field">
+            <span>Apps Script 웹앱 URL</span>
+            <input id="apiUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" />
+            <small>기본값은 config.js의 API_URL입니다. 여기서 바꾸면 이 브라우저에만 저장됩니다.</small>
+          </label>
+          <label class="field">
+            <span>API 토큰</span>
+            <input id="apiToken" type="password" autocomplete="off" placeholder="Apps Script 스크립트 속성 API_TOKEN 값" />
+            <small>이 브라우저(localStorage)에만 저장되며 저장소에는 올라가지 않습니다.</small>
+          </label>
+          <div class="row-actions">
+            <button type="button" class="btn ghost small" id="btnSaveConn">연결 정보 저장 후 다시 불러오기</button>
+          </div>
+          <div id="queueInfo" class="hint"></div>
+        </section>
+      </div>
+
+      <footer class="modal-foot">
+        <label class="toggle"><input type="checkbox" id="reanalyzeAfterSave" /> <span>저장 후 현재 공고를 새 조건으로 다시 분석</span></label>
+        <div class="spacer"></div>
+        <button type="button" class="btn ghost" id="btnCancelSettings">취소</button>
+        <button type="button" class="btn primary" id="btnSaveSettings">저장</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <template id="jobCardTpl">
+    <article class="job">
+      <div class="job-score"><span class="score"></span><small>점</small></div>
+      <div class="job-main">
+        <div class="job-top">
+          <span class="grade"></span>
+          <span class="new-badge" hidden>NEW</span>
+          <span class="dday"></span>
+          <span class="status-chip" hidden></span>
+        </div>
+        <h3 class="job-title"><a target="_blank" rel="noopener noreferrer"></a></h3>
+        <div class="job-meta"></div>
+        <ol class="summary"></ol>
+        <div class="penalties"></div>
+        <div class="dups" hidden></div>
+        <details class="more">
+          <summary>매칭 포인트 · 주의 사유</summary>
+          <div class="detail-grid">
+            <div><h4>내 강점 매칭</h4><ul class="match"></ul></div>
+            <div><h4>감점 · 주의 사유</h4><ul class="reasons"></ul></div>
+          </div>
+        </details>
+      </div>
+      <div class="job-actions">
+        <button class="act" data-status="관심" title="관심">☆ 관심</button>
+        <button class="act" data-status="지원완료" title="지원 완료">✓ 지원</button>
+        <button class="act" data-status="숨김" title="숨기기">숨김</button>
+        <button class="act subtle" data-reanalyze title="현재 조건으로 다시 분석">재분석</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
