@@ -95,7 +95,7 @@ const DEFAULT_PENALTY_RULES = [
 // [ID, 이름, URL, 수집방식, 파서, 대상별 키워드(비우면 전역 키워드 또는 필터 없음)]
 const PORTAL_KEYWORDS = '설비, 보전, 생산기술, 플랜트, 공무, 유틸리티, Utility, 동력, 공조, 수처리, 인프라, Facility, 시설, 에너지, EHS, 안전관리';
 const DEFAULT_TARGETS = [
-  ['T1', '사람인 · 유틸리티/설비', 'https://www.saramin.co.kr/zf_user/search/recruit?searchType=search&searchword=유틸리티 설비&recruitPage=1&recruitPageCount=40&recruitSort=reg_dt', 'gas', 'saramin', ''],
+  ['T1', '사람인 · 유틸리티/설비', 'https://www.saramin.co.kr/zf_user/search/recruit?searchType=search&searchword=유틸리티 설비&recruitPage=1&recruitPageCount=40&recruitSort=reg_dt', 'python', 'saramin', ''],
   ['T2', '잡코리아 · 유틸리티/설비', 'https://www.jobkorea.co.kr/Search/?stext=유틸리티 설비&tabType=recruit&ord=RegDtDesc&Page_No=1', 'python', 'jobkorea', ''],
   ['T3', '현대자동차 채용', 'https://talent.hyundai.com/apply/applyList.hc', 'browser', 'hyundai_kia', PORTAL_KEYWORDS],
   ['T4', '기아 채용', 'https://career.kia.com/apply/applyList.kc', 'browser', 'hyundai_kia', PORTAL_KEYWORDS],
@@ -654,6 +654,7 @@ function analyzeQueue_(cfg, deadline) {
   });
 
   const total = queue.length;
+  const loggedErrors = new Set(); // 같은 오류는 Log 시트에 한 번만
   let processed = 0;
   const run0 = readRun_();
   const base = { analyzed: run0.analyzed || 0, merged: run0.merged || 0, failed: run0.failed || 0 };
@@ -686,6 +687,7 @@ function analyzeQueue_(cfg, deadline) {
       results = g.length === 1 ? [analyzeWithGemini_(cfg, g[0].item)] : analyzeBatch_(cfg, g.map(p => p.item));
     } catch (err) {
       const msg = String(err && err.message || err);
+      if (!loggedErrors.has(msg)) { loggedErrors.add(msg); log_('analyze 오류', `${g.map(p => p.item.title).join(' / ').slice(0, 120)} → ${msg.slice(0, 500)}`); }
       g.forEach(p => {
         setStatus(p, '오류', msg);
         result.failed++;
@@ -716,7 +718,9 @@ function analyzeQueue_(cfg, deadline) {
         setStatus(p, '완료', p.item.images.length && needsImages_(p.item) ? '이미지 공고' : '');
         result.done++;
       } catch (err) {
-        setStatus(p, '오류', String(err && err.message || err));
+        const msg = String(err && err.message || err);
+        if (!loggedErrors.has(msg)) { loggedErrors.add(msg); log_('analyze 오류', `${p.item.title} → ${msg.slice(0, 500)}`); }
+        setStatus(p, '오류', msg);
         result.failed++;
         if (p.tries + 1 < MAX_ATTEMPTS) result.remaining++; else result.gaveUp++;
       }

@@ -152,7 +152,11 @@ function collectGasTargets_(cfg, deadline) {
       }
       appendRaw_(batch);
       total += batch.length;
-      log_('collect', `${t.name} [${name}]: 목록 ${all.length} → 필터 통과 ${passed.length} → 신규 ${batch.length}건`);
+      let hint = '';
+      if (!all.length) { // 0건이면 사이트가 막았는지(차단·확인 페이지) 알 수 있게 받은 페이지 정보를 남긴다
+        try { hint = ' · ' + pageHint_(fetchHtml_(t.url)); } catch (e) { hint = ' · ' + (e && e.message || e); }
+      }
+      log_('collect', `${t.name} [${name}]: 목록 ${all.length} → 필터 통과 ${passed.length} → 신규 ${batch.length}건${hint}`);
     } catch (err) {
       recordHealth_(t, 0, String(err && err.message || err));
       log_('collect 오류', `${t.name} [${name}]: ${err && err.message || err}`);
@@ -162,6 +166,12 @@ function collectGasTargets_(cfg, deadline) {
 }
 
 // ─── 공통 헬퍼 ────────────────────────────────────────────────────────────────
+/** 목록 0건일 때 원인 파악용: 받은 페이지의 크기와 <title> (차단 페이지인지 구분) */
+function pageHint_(html) {
+  const t = (String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+  return `받은 페이지 ${String(html).length}자, 제목 "${stripTags_(t).trim().slice(0, 60)}"`;
+}
+
 function fetchHtml_(url, options) {
   let safe = url;
   try { safe = encodeURI(decodeURI(url)); } catch (e) { /* 그대로 사용 */ }
