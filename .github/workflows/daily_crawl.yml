@@ -47,10 +47,11 @@ jobs:
 
       - name: Crawl & analyze
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PROFILE_JSON: ${{ secrets.PROFILE_JSON }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-haiku-5-5' }}
-          MAX_ANALYZE_PER_RUN: ${{ vars.MAX_ANALYZE_PER_RUN || '40' }}
+          MAX_ANALYZE_PER_RUN: ${{ vars.MAX_ANALYZE_PER_RUN || '20' }}
           MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '3' }}
         run: |
           ARGS=""
