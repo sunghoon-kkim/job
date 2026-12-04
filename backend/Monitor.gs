@@ -63,6 +63,8 @@ function healthReport_(cfg) {
   });
 }
 
+const DUE_SOON_DAYS = 3; // 마감 임박으로 알릴 기준 (D-3 이내)
+
 // ─── 메일 알림 ────────────────────────────────────────────────────────────────
 /** 시간 트리거(09·19시): 새 추천 공고·수집 경고가 있을 때만 메일 발송 */
 function sendDailyDigest() {
@@ -84,16 +86,24 @@ function sendDigest_(isTest) {
   try { notified = JSON.parse(props.getProperty(NOTIFIED_KEY) || '[]'); } catch (e) { notified = []; }
   const sentSet = new Set(notified);
 
-  const all = readJobs_().filter(j => grades.includes(j.grade) && j.status !== '숨김' && !isClosed_(j.deadline));
+  const blocked = blockedKeys_(cfg);
+  const visible = readJobs_().filter(j => j.status !== '숨김' && !blocked.has(companyKey_(j.company)));
+  const all = visible.filter(j => grades.includes(j.grade) && !isClosed_(j.deadline));
+  const today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  // 마감 임박 관심 공고는 하루 한 번 알린다
+  const due = !isTest && props.getProperty('LAST_DUE_MAIL') === today ? [] : visible
+    .filter(j => j.status === '관심')
+    .map(j => ({ job: j, days: daysLeft_(j.deadline, today) }))
+    .filter(x => x.days !== null && x.days >= 0 && x.days <= DUE_SOON_DAYS)
+    .sort((a, b) => a.days - b.days);
   let jobs = all.filter(j => !sentSet.has(j.id));
   if (isTest && !jobs.length) jobs = all.slice();
   jobs.sort((a, b) => b.score - a.score);
   if (isTest) jobs = jobs.slice(0, 5);
 
   const warnings = healthReport_(cfg).filter(x => x.warn);
-  if (!isTest && !jobs.length && !warnings.length) return { sent: false, message: '새 추천 공고·경고가 없어 메일을 보내지 않았습니다.' };
-  const today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
-  if (!isTest && !jobs.length && props.getProperty('LAST_WARN_MAIL') === today) {
+  if (!isTest && !jobs.length && !warnings.length && !due.length) return { sent: false, message: '새 추천 공고·경고가 없어 메일을 보내지 않았습니다.' };
+  if (!isTest && !jobs.length && !due.length && props.getProperty('LAST_WARN_MAIL') === today) {
     return { sent: false, message: '수집 경고만 있고 오늘 이미 알렸으므로 보내지 않았습니다.' };
   }
 
@@ -102,22 +112,24 @@ function sendDigest_(isTest) {
 
   // 제목·보낸사람에는 '채용/추천/공고' 같은 단어를 넣지 않는다 (받은편지함에서 눈에 덜 띄게)
   const parts = [];
-  if (jobs.length || !warnings.length) parts.push(`${jobs.length}건`);
+  if (jobs.length || (!warnings.length && !due.length)) parts.push(`${jobs.length}건`);
+  if (due.length) parts.push(`임박 ${due.length}건`);
   if (warnings.length) parts.push(`점검 ${warnings.length}곳`);
   const subject = (isTest ? '[테스트] ' : '') + `[일일 브리핑] ${today} 정기 리포트 (${parts.join(' · ')})`;
   MailApp.sendEmail({
     to,
     subject,
-    htmlBody: digestHtml_(cfg, jobs, warnings, isTest),
+    htmlBody: digestHtml_(cfg, jobs, warnings, isTest, due),
     name: '일일 브리핑',
   });
 
   if (!isTest && warnings.length) props.setProperty('LAST_WARN_MAIL', today);
+  if (!isTest && due.length) props.setProperty('LAST_DUE_MAIL', today);
   if (!isTest && jobs.length) {
     const merged = notified.concat(jobs.map(j => j.id)).slice(-1500); // 속성 크기 한도 대비 최근 것만 유지
     props.setProperty(NOTIFIED_KEY, JSON.stringify(merged));
   }
-  return { sent: true, message: `${to}로 메일을 보냈습니다 (공고 ${jobs.length}건, 경고 ${warnings.length}곳).` };
+  return { sent: true, message: `${to}로 메일을 보냈습니다 (공고 ${jobs.length}건, 마감 임박 ${due.length}건, 경고 ${warnings.length}곳).` };
 }
 
 function isClosed_(deadline) {
@@ -126,7 +138,13 @@ function isClosed_(deadline) {
   return `${m[1]}-${m[2]}-${m[3]}` < Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
 }
 
-function digestHtml_(cfg, jobs, warnings, isTest) {
+/** 마감까지 남은 날 (오늘 = 0). 날짜 형식이 아니면 null */
+function daysLeft_(deadline, today) {
+  const m = String(deadline || '').match(/^\d{4}-\d{2}-\d{2}/);
+  return m ? Math.round((Date.parse(m[0]) - Date.parse(today)) / 86400000) : null;
+}
+
+function digestHtml_(cfg, jobs, warnings, isTest, due) {
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const dash = String(cfg.settings.dashboard_url || '').trim();
   const out = ['<div style="font-family:Apple SD Gothic Neo,Malgun Gothic,sans-serif;max-width:680px;color:#1b1f27">'];
@@ -138,6 +156,14 @@ function digestHtml_(cfg, jobs, warnings, isTest) {
     warnings.forEach(w => out.push(`<li>${esc(w.name)}: ${w.zeroStreak}회 연속 ${w.lastError ? '실패' : '목록 0건'}` +
       `${w.lastOkAt ? ` (마지막 정상 ${esc(w.lastOkAt)})` : ''}${w.lastError ? ` — ${esc(w.lastError)}` : ''}</li>`));
     out.push('</ul><div style="font-size:12px;color:#6b7280;margin-top:6px">사이트 구조나 주소가 바뀌었을 수 있습니다. 해당 수집 모듈을 확인하세요.</div></div>');
+  }
+
+  if (due && due.length) {
+    out.push('<div style="background:#fdebf1;border-radius:10px;padding:12px 16px;margin:12px 0">',
+      '<b>⏰ 마감 임박 (관심 공고)</b><ul style="margin:6px 0 0;padding-left:18px">');
+    due.forEach(x => out.push(`<li>${x.days === 0 ? '오늘 마감' : 'D-' + x.days} · ${esc(x.job.company)} — ` +
+      `<a href="${esc(/^https?:\/\//.test(x.job.url) ? x.job.url : '#')}">${esc(x.job.title)}</a></li>`));
+    out.push('</ul></div>');
   }
 
   if (jobs.length) {

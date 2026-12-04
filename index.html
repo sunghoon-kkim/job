@@ -76,6 +76,11 @@
       <label class="toggle"><input id="hideClosed" type="checkbox" /> <span>마감 지난 공고 제외</span></label>
     </section>
 
+    <section id="dueSoon" class="due-soon" aria-label="마감 임박 관심 공고" hidden>
+      <b>⏰ 마감 임박 관심 공고</b>
+      <ul></ul>
+    </section>
+
     <section id="list" class="job-list" aria-live="polite"></section>
     <p id="empty" class="empty" hidden>조건에 맞는 공고가 없습니다.</p>
   </main>
@@ -188,6 +193,11 @@
         <p class="top-match" hidden></p>
         <div class="penalties"></div>
         <div class="dups" hidden></div>
+        <details class="memo">
+          <summary></summary>
+          <textarea rows="3" maxlength="1000" placeholder="예: 연봉 문의 필요, 통근 50분" aria-label="내 메모"></textarea>
+          <button type="button" class="act" data-memo>메모 저장</button>
+        </details>
         <details class="more">
           <summary>요약 · 매칭 포인트 · 주의 사유</summary>
           <ol class="summary"></ol>
@@ -201,6 +211,7 @@
         <button class="act" data-status="관심" title="관심">☆ 관심</button>
         <button class="act" data-status="지원완료" title="지원 완료">✓ 지원</button>
         <button class="act exclude" data-status="숨김" title="추천 목록에서 빼기">✕ 제외</button>
+        <button class="act" data-block title="이 회사의 공고를 모두 제외">🚫 회사 차단</button>
         <button class="act subtle" data-reanalyze title="현재 조건으로 다시 분석">재분석</button>
       </div>
     </article>

@@ -215,6 +215,13 @@ main { max-width: 1120px; margin: 0 auto; padding: 20px 24px 80px; }
 .act.on { background: var(--primary); border-color: var(--primary); color: #fff; }
 .act.subtle { color: var(--muted); border-style: dashed; }
 
+.memo { margin-top: 8px; font-size: 13px; }
+.memo summary { cursor: pointer; color: var(--muted); overflow-wrap: anywhere; }
+.memo textarea { display: block; width: 100%; margin: 6px 0; padding: 8px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.due-soon { background: var(--danger-weak); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 12px; font-size: 14px; }
+.due-soon ul { margin: 6px 0 0; padding-left: 18px; overflow-wrap: anywhere; }
+.due-soon[hidden], .act[hidden] { display: none; }
+
 .empty { text-align: center; color: var(--muted); padding: 48px 0; }
 
 /* ── 모달 ── */

@@ -30,6 +30,7 @@
     serverTime: '',
     demo: false,
     tab: 'all',
+    memoDrafts: {},
     draft: null, // 설정 모달 편집본
   };
 
@@ -42,7 +43,7 @@
     try {
       localStorage.setItem(LS_CACHE, JSON.stringify({
         url: apiUrl(), savedAt: Date.now(), jobs: data.jobs || [], health: data.health || [], serverTime: data.serverTime,
-        settings: data.config ? { regions: data.config.settings.regions } : {}, // 근무지 필터용 최소 정보
+        settings: data.config ? { regions: data.config.settings.regions, blocked_companies: data.config.settings.blocked_companies } : {}, // 목록 필터용 최소 정보
       }));
     } catch { /* 저장 공간 부족 등은 무시 */ }
   }
@@ -181,7 +182,7 @@
     const jobs = state.jobs;
     const today = todayStr();
     $('#statToday').textContent = jobs.filter(j => String(j.collectedAt).startsWith(today)).length;
-    $('#statStrong').textContent = jobs.filter(j => j.grade === '강력 추천' && j.status !== '숨김').length;
+    $('#statStrong').textContent = jobs.filter(j => j.grade === '강력 추천' && j.status !== '숨김' && !isBlocked(j)).length;
     $('#statLiked').textContent = jobs.filter(j => j.status === '관심').length;
     $('#statApplied').textContent = jobs.filter(j => j.status === '지원완료').length;
 
@@ -192,6 +193,7 @@
     }
 
     renderRegionOptions();
+    renderDueSoon();
     const base = applyFilters(jobs, { ignoreTab: true });
     $$('#tabs button').forEach(b => {
       const t = b.dataset.tab;
@@ -207,9 +209,19 @@
 
   const statusLabel = s => (s === '숨김' ? '제외' : s);
 
+  // 회사 이름 비교 (Code.gs의 companyKey_와 같은 규칙)
+  const companyKey = s => String(s || '').toLowerCase()
+    .replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|\(재\)|재단법인|\(사\)|사단법인/g, '')
+    .replace(/[^0-9a-z가-힣]/g, '');
+  const blockedText = () => String(state.config?.settings?.blocked_companies ?? state.cachedBlocked ?? '');
+  const isBlocked = j => {
+    const key = companyKey(j.company);
+    return !!key && blockedText().split('\n').some(n => companyKey(n) === key);
+  };
+
   function inTab(j, tab) {
     // 직접 제외한 공고(상태 '숨김')는 등급과 상관없이 '제외된 공고' 탭에만 보인다
-    const excluded = j.grade === '제외됨' || j.status === '숨김';
+    const excluded = j.grade === '제외됨' || j.status === '숨김' || isBlocked(j);
     if (tab === '제외됨') return excluded;
     return !excluded && (tab === 'all' || j.grade === tab);
   }
@@ -228,7 +240,7 @@
       if (hideClosed) { const d = daysLeft(j.deadline); if (d !== null && d < 0) return false; }
       if (region === '__preferred') { if (!preferred.some(p => String(j.location).includes(p))) return false; }
       else if (region && regionOf(j.location) !== region) return false;
-      if (q && ![j.company, j.title, j.summary, j.location, j.matchPoints, j.salary, j.career].join(' ').toLowerCase().includes(q)) return false;
+      if (q && ![j.company, j.title, j.summary, j.location, j.matchPoints, j.salary, j.career, j.memo].join(' ').toLowerCase().includes(q)) return false;
       return true;
     });
   }
@@ -241,6 +253,70 @@
       if (mode === 'recent') return String(b.collectedAt).localeCompare(String(a.collectedAt)) || b.score - a.score;
       return b.score - a.score || dkey(a) - dkey(b);
     });
+  }
+
+  /** 필터·탭과 상관없이 D-3 이내 관심 공고를 맨 위에 */
+  function renderDueSoon() {
+    const due = state.jobs
+      .filter(j => j.status === '관심' && !isBlocked(j))
+      .map(j => ({ j, d: daysLeft(j.deadline) }))
+      .filter(x => x.d !== null && x.d >= 0 && x.d <= 3)
+      .sort((a, b) => a.d - b.d);
+    const box = $('#dueSoon');
+    box.hidden = !due.length;
+    $('ul', box).replaceChildren(...due.map(({ j, d }) => {
+      const item = li(`${d === 0 ? 'D-DAY' : `D-${d}`} · ${j.company || '기업명 미상'} — `);
+      const a = document.createElement('a');
+      a.href = safeUrl(j.url);
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = j.title || '(제목 없음)';
+      item.append(a);
+      return item;
+    }));
+  }
+
+  function setupMemo(node, j) {
+    const box = $('.memo', node);
+    const input = $('textarea', box);
+    const draft = state.memoDrafts[j.id];
+    const first = lines(j.memo)[0];
+    $('summary', box).textContent = first ? `📝 ${first}` : '📝 메모 추가';
+    input.value = draft ?? j.memo ?? '';
+    box.open = draft !== undefined; // 저장 전 내용은 화면이 다시 그려져도 유지
+    input.addEventListener('input', () => { state.memoDrafts[j.id] = input.value; });
+    $('[data-memo]', box).addEventListener('click', () => saveMemo(j, input.value.trim()));
+  }
+
+  async function saveMemo(job, memo) {
+    try {
+      await apiPost('saveMemo', { id: job.id, memo });
+      job.memo = memo;
+      delete state.memoDrafts[job.id];
+      render();
+      toast('메모를 저장했습니다.');
+    } catch (err) {
+      toast(`메모 저장 실패: ${err.message}`, true);
+    }
+  }
+
+  async function toggleBlock(job) {
+    if (!state.config) { toast('설정을 불러온 뒤에 눌러 주세요.', true); return; }
+    const blocked = !isBlocked(job);
+    const key = companyKey(job.company);
+    const prev = state.config.settings.blocked_companies || '';
+    const names = prev.split('\n').filter(n => n.trim() && companyKey(n) !== key);
+    if (blocked) names.push(job.company);
+    state.config.settings.blocked_companies = names.join('\n'); // 낙관적 업데이트
+    render();
+    try {
+      await apiPost('blockCompany', { company: job.company, blocked });
+      toast(blocked ? `'${job.company}' 공고를 모두 제외합니다. (제외된 공고 탭에서 해제)` : `'${job.company}' 차단을 해제했습니다.`);
+    } catch (err) {
+      state.config.settings.blocked_companies = prev;
+      render();
+      toast(`회사 차단 저장 실패: ${err.message}`, true);
+    }
   }
 
   function renderRegionOptions() {
@@ -341,6 +417,17 @@
       if (btn.dataset.status === '숨김' && j.status === '숨김') btn.textContent = '↩ 되돌리기';
       btn.addEventListener('click', () => setStatus(j, j.status === btn.dataset.status ? STATUS_DEFAULT : btn.dataset.status));
     });
+    setupMemo(node, j);
+    const block = $('.act[data-block]', node);
+    block.hidden = !companyKey(j.company);
+    if (isBlocked(j)) {
+      block.textContent = '차단 해제';
+      block.classList.add('on');
+      const chip = $('.status-chip', node);
+      chip.textContent = '회사 차단';
+      chip.hidden = false;
+    }
+    block.addEventListener('click', () => toggleBlock(j));
     $('.act[data-reanalyze]', node).addEventListener('click', () => reanalyze([j.id]));
     return node;
   }
@@ -544,7 +631,7 @@
     const of = $('#opsFields');
     pf.replaceChildren();
     of.replaceChildren();
-    const textareaKeys = ['profile_summary', 'certifications'];
+    const textareaKeys = ['profile_summary', 'certifications', 'blocked_companies'];
     const numberKeys = ['strong_threshold', 'review_threshold', 'min_score', 'max_per_target', 'batch_size', 'health_zero_runs'];
     const row = document.createElement('div');
     row.className = 'field-row';
@@ -786,24 +873,24 @@
       ],
       config: {
         settings: {
-          profile_summary: '정밀화학·제약 제조 현장에서 약 4년간 유틸리티/공무 설비 운영과 품질·안전 관리를 담당한 설비 엔지니어 (총 경력 4년)',
-          certifications: '보유: (여기에 입력)\n미보유: 대기환경기사, 수질환경기사, 폐기물처리기사',
+          profile_summary: '(샘플) 제조업에서 유틸리티 설비를 운영해 온 설비 엔지니어',
+          certifications: '보유: (여기에 입력)\n미보유: (여기에 입력)',
           keywords: '공무, 유틸리티, Utility, 설비보전, 설비기술, 플랜트, 동력, 수처리, 공조냉동',
           regions: '화성, 평택, 수원, 안산, 오산, 천안, 아산',
           title_exclude: '아르바이트, 사무보조, 간호사, 고객응대, 수납, 텔레마케팅',
           strong_threshold: '80', review_threshold: '60', min_score: '40', max_per_target: '20',
           gemini_model: 'gemini-3.5-flash-lite',
-          notify_email: 'tntjd7007@hanmail.net', notify_grades: '강력 추천', dashboard_url: '',
+          notify_email: '', blocked_companies: '', notify_grades: '강력 추천', dashboard_url: '',
           health_zero_runs: '3', batch_size: '3',
         },
         settingGroups: {
-          profile_summary: 'profile', certifications: 'profile', keywords: 'profile', regions: 'profile', title_exclude: 'profile',
+          blocked_companies: 'profile', profile_summary: 'profile', certifications: 'profile', keywords: 'profile', regions: 'profile', title_exclude: 'profile',
           strong_threshold: 'profile', review_threshold: 'profile', min_score: 'profile',
           notify_email: 'ops', notify_grades: 'ops', dashboard_url: 'ops', health_zero_runs: 'ops', batch_size: 'ops',
           max_per_target: 'ops', gemini_model: 'ops',
         },
         settingLabels: {
-          profile_summary: '내 프로필 요약', certifications: '자격증 (보유 / 미보유)',
+          blocked_companies: '차단한 회사 (한 줄에 하나)', profile_summary: '내 프로필 요약', certifications: '자격증 (보유 / 미보유)',
           keywords: '희망 직무 키워드 (쉼표 구분)', regions: '희망 근무지 (쉼표 구분)',
           title_exclude: '제목 사전 제외어 (AI 분석 없이 건너뜀, 쉼표 구분)',
           strong_threshold: '강력 추천 기준 점수', review_threshold: '검토 추천 기준 점수',
@@ -821,7 +908,7 @@
         penaltyRules: [
           { id: 'P1', text: '교대근무 (2조2교대, 3조2교대, 4조3교대 등)', points: 15, enabled: true },
           { id: 'P2', text: '희망 근무지 외 지역', points: 20, enabled: true },
-          { id: 'P3', text: '제약/바이오 동종업계 수평 이동 (제약·바이오 기업의 유사 직무)', points: 15, enabled: true },
+          { id: 'P3', text: '동종업계 수평 이동', points: 15, enabled: true },
         ],
         targets: [
           { id: 'T1', name: '사람인 · 유틸리티/설비', url: 'https://www.saramin.co.kr/zf_user/search/recruit?searchType=search&searchword=유틸리티 설비&recruitSort=reg_dt', runner: 'gas', parser: 'saramin', keywords: '', enabled: true },
@@ -834,10 +921,10 @@
       jobs: [
         { id: 'Jdemo1', employees: 420, companyType: '중견기업', salary: '4,500~5,500만원', career: '경력 3~6년', shift: '주간', collectedAt: `${t} 08:01`, company: '(샘플) 한빛정밀화학', title: '유틸리티 설비 엔지니어 (경력 3~6년)', location: '경기 화성시', workType: '정규직 · 주간 상근', deadline: plus(9), grade: '강력 추천', score: 88,
           summary: '정밀화학 제조사의 유틸리티 파트 경력직 채용\n공조기·냉동기·보일러 운영 및 PW 설비 예방보전 담당\n경력 3년 이상, 공조냉동기계기사 우대, 주간 상근',
-          matchPoints: 'PW/WFI 설비 운영 경험 → 정제수 설비 관리 업무와 직접 일치\nSPM 진동 진단 기반 예지보전 → 회전기기 PM 업무\n위험물안전관리자 경험 → 화학공장 안전 요구', cautions: '[주의] 연봉 정보가 공고에 없음', url: 'https://example.com/demo1', status: '미확인', source: '사람인 · 유틸리티/설비', duplicates: '잡코리아 · 유틸리티/설비|https://example.com/demo1-jk' },
+          matchPoints: '수처리 설비 운영 경험 → 정제수 설비 관리 업무\n진동 진단 기반 예지보전 → 회전기기 PM 업무', cautions: '[주의] 연봉 정보가 공고에 없음', url: 'https://example.com/demo1', status: '미확인', source: '사람인 · 유틸리티/설비', duplicates: '잡코리아 · 유틸리티/설비|https://example.com/demo1-jk' },
         { id: 'Jdemo2', employees: 35, companyType: '', salary: '', career: '경력 3년 이상', shift: '4조2교대', collectedAt: `${t} 08:02`, company: '(샘플) 그린바이오팜', title: '공무팀 설비보전 담당자', location: '경기 평택시', workType: '정규직 · 4조2교대', deadline: plus(2), grade: '조건부/감점', score: 62,
           summary: '바이오 의약품 생산공장 공무팀 신입/경력 채용\n클린룸 공조·유틸리티 설비 운영 및 보전\n4조2교대 근무, GMP 경험 우대',
-          matchPoints: '제약 GMP 유틸리티 운영 경험 → 클린룸 공조 관리\nFAT·시공 관리 경험 → 설비 증설 프로젝트', cautions: '[-15] 교대근무 (2조2교대, 3조2교대, 4조3교대 등) — "4조2교대 근무"\n[-15] 제약/바이오 동종업계 수평 이동 (제약·바이오 기업의 유사 직무) — "바이오 의약품 생산"', url: 'https://example.com/demo2', status: '관심', source: '잡코리아 · 평택 설비보전' },
+          matchPoints: '유틸리티 운영 경험 → 클린룸 공조 관리\n시공 관리 경험 → 설비 증설 프로젝트', cautions: '[-15] 교대근무 (2조2교대, 3조2교대, 4조3교대 등) — "4조2교대 근무"\n[-15] 동종업계 수평 이동 — "바이오 의약품 생산"', url: 'https://example.com/demo2', status: '관심', source: '잡코리아 · 평택 설비보전' },
         { id: 'Jdemo3', employees: 120, companyType: '중소기업', salary: '회사 내규에 따름', career: '경력 2년 이상', shift: '주간', collectedAt: `${plus(-1)} 18:03`, company: '(샘플) 대한에너지솔루션', title: '플랜트 동력설비 운영 (보일러/냉동기)', location: '충남 천안시', workType: '정규직 · 주간 상근', deadline: '상시', grade: '검토 추천', score: 74,
           summary: '산업단지 열병합 플랜트의 동력설비 운영 인력 채용\n보일러·냉동기·공기압축기 운전 및 에너지 절감 개선\n경력 2년 이상, 에너지관리기사 우대',
           matchPoints: '공기압축기·냉동기·보일러 운영 경험 → 동력설비 운전\n교번·로테이션 운전 최적화 → 에너지 절감 과제', cautions: '[주의] 근무 위치가 산업단지 내 정확한 주소 미기재', url: 'https://example.com/demo3', status: '미확인', source: '사람인 · 공무/수처리' },
@@ -904,11 +991,12 @@
     state.jobs = cached.jobs;
     state.health = cached.health;
     state.cachedRegions = (cached.settings || {}).regions || '';
+    state.cachedBlocked = (cached.settings || {}).blocked_companies || '';
     state.fromCache = true;
     render();
     setSync(`저장된 화면 표시 중 · 새로 불러오는 중…`);
   }
   load({ quiet: !!cached });
   const every = Number((window.APP_CONFIG || {}).AUTO_REFRESH_MIN) || 0;
-  if (every > 0) setInterval(() => { if (!state.demo && !document.hidden && !$('#settings').open) load({ quiet: true }); }, every * 60000);
+  if (every > 0) setInterval(() => { if (!state.demo && !document.hidden && !$('#settings').open && document.activeElement?.tagName !== 'TEXTAREA') load({ quiet: true }); }, every * 60000);
 })();

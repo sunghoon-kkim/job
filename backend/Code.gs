@@ -36,13 +36,15 @@ const COMPANY_HEADERS = ['기업명', '사원수', '기업구분', '확인일'];
 
 const JOB_HEADERS = ['공고ID', '수집일', '기업명', '공고명', '근무지', '근무형태', '마감일', '추천등급',
   '적합도점수', 'AI요약', '매칭포인트', '감점/주의사유', '원본URL', '사용자상태', '출처', '분석일', '중복출처',
-  '예상연봉', '요구경력', '교대여부'];
+  '예상연봉', '요구경력', '교대여부', '메모'];
 const JOB_KEYS = ['id', 'collectedAt', 'company', 'title', 'location', 'workType', 'deadline', 'grade',
   'score', 'summary', 'matchPoints', 'cautions', 'url', 'status', 'source', 'analyzedAt', 'duplicates',
-  'salary', 'career', 'shift'];
+  'salary', 'career', 'shift', 'memo'];
 const COL_STATUS = 14; // Jobs '사용자상태' 열 (1부터)
 const COL_DUPS = 17;   // Jobs '중복출처' 열: 같은 공고가 다른 사이트에도 있을 때 '출처|URL' 줄 목록
 const COL_EXTRA = 18;  // Jobs '예상연봉'부터 3열 (나중에 추가한 항목)
+const COL_MEMO = 21;   // Jobs '메모' 열: 대시보드에서 적는 내 메모 (재분석해도 유지)
+const MAX_MEMO_CHARS = 1000;
 
 const RAW_HEADERS = ['원본URL', '수집일', '출처', '기업명', '공고명', '근무지', '근무형태', '마감일',
   '본문', '분석상태', '시도횟수', '메모', '이미지'];
@@ -65,20 +67,16 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 const SETTING_DEFS = [
   // [키, 표시 이름, 기본값, 그룹(profile = '내 프로필' 탭, ops = '알림·운영' 탭)]
-  ['profile_summary', '내 프로필 요약',
-    '정밀화학·제약 제조 현장에서 약 4년간 유틸리티/공무 설비 운영과 품질·안전 관리를 담당한 설비 엔지니어 (총 경력 4년)\n' +
-    '- 수처리: 제조용수(PW/WFI) 설비 운영, 트러블슈팅, 신규 증설 설비 도입(FAT 수행, 시공 관리)\n' +
-    '- 핵심 유틸리티 운영 및 예지·예방보전: 공기압축기, 냉동기, 항온항습기, 공조기, 질소발생장치(PSA), 보일러 / SPM 진동 진단, 데이터 트렌드 기반 예지보전\n' +
-    '- 에너지·원가 절감: 운전 로직 최적화(교번·로테이션 운전), 설비 구조 및 소모품 교체 주기 개선\n' +
-    '- 안전 관리: 위험물안전관리자 선임, 위험물 보관소·현장 안전 개선, 안전작업허가(PTW), 협력업체 공사 관리', 'profile'],
-  ['certifications', '자격증 (보유 / 미보유)', '보유: (여기에 입력)\n미보유: 대기환경기사, 수질환경기사, 폐기물처리기사', 'profile'],
+  ['profile_summary', '내 프로필 요약', '(여기에 입력: 총 경력, 담당 직무, 다뤄 본 설비·업무)', 'profile'],
+  ['certifications', '자격증 (보유 / 미보유)', '보유: (여기에 입력)\n미보유: (여기에 입력)', 'profile'],
   ['keywords', '희망 직무 키워드 (쉼표 구분)', '공무, 유틸리티, Utility, 설비보전, 설비기술, 플랜트, 동력, 수처리, 공조냉동', 'profile'],
   ['regions', '희망 근무지 (쉼표 구분)', '화성, 평택, 수원, 안산, 오산, 천안, 아산', 'profile'],
   ['title_exclude', '제목 사전 제외어 (AI 분석 없이 건너뜀, 쉼표 구분)', '아르바이트, 사무보조, 간호사, 고객응대, 수납, 텔레마케팅', 'profile'],
+  ['blocked_companies', '차단한 회사 (한 줄에 하나, AI 분석 없이 건너뜀)', '', 'profile'],
   ['strong_threshold', '강력 추천 기준 점수', '80', 'profile'],
   ['review_threshold', '검토 추천 기준 점수', '60', 'profile'],
   ['min_score', '이 점수 미만은 제외', '40', 'profile'],
-  ['notify_email', '알림 받을 메일 주소 (쉼표로 여러 개, 비우면 알림 끔)', 'tntjd7007@hanmail.net', 'ops'],
+  ['notify_email', '알림 받을 메일 주소 (쉼표로 여러 개, 비우면 알림 끔)', '', 'ops'],
   ['notify_grades', '알림 보낼 등급 (쉼표 구분)', '강력 추천', 'ops'],
   ['dashboard_url', '대시보드 주소 (메일에 링크로 넣음)', '', 'ops'],
   ['health_zero_runs', '목록 0건이 몇 번 연속되면 경고할지', '3', 'ops'],
@@ -96,7 +94,7 @@ const DEFAULT_HARD_RULES = [
 const DEFAULT_PENALTY_RULES = [
   ['P1', '교대근무 (2조2교대, 3조2교대, 4조3교대 등)', 15],
   ['P2', '희망 근무지 외 지역', 20],
-  ['P3', '제약/바이오 동종업계 수평 이동 (제약·바이오 기업의 유사 직무)', 15],
+  ['P3', '현재 업종과 같은 업계의 유사 직무 (업종을 적어 주세요)', 15],
 ];
 // 초기 수집 대상: 4개 모듈(사람인 · 잡코리아 · 현대차/기아 · 삼성) / 5개 URL
 // [ID, 이름, URL, 수집방식, 파서, 대상별 키워드(비우면 전역 키워드 또는 필터 없음)]
@@ -253,9 +251,12 @@ function doPost(e) {
       case 'updateStatus': return updateStatus_(body.id, body.status);
       case 'saveConfig': {
         writeConfig_(normalizeConfig_(body.config || {}));
+        releaseBlocked_(readConfig_());
         log_('saveConfig', '대시보드에서 설정 저장');
         return { config: readConfig_() };
       }
+      case 'saveMemo': return saveMemo_(body.id, body.memo);
+      case 'blockCompany': return blockCompany_(body.company, !!body.blocked);
       case 'ingest': return ingest_(body.jobs || [], body.source || 'collector');
       case 'companies': return recordCompanies_(body.companies || []);
       case 'report': {           // Python 수집기의 대상별 목록 수집 결과 (0건 감시용)
@@ -401,7 +402,7 @@ function jobsSheet_() {
   const short = JOB_HEADERS.length - sh.getMaxColumns();
   if (short > 0) sh.insertColumnsAfter(sh.getMaxColumns(), short);
   const head = sh.getRange(1, COL_EXTRA, 1, JOB_HEADERS.length - COL_EXTRA + 1);
-  if (!head.getDisplayValues()[0][0]) {
+  if (head.getDisplayValues()[0].some(v => !v)) {
     head.setValues([JOB_HEADERS.slice(COL_EXTRA - 1)]).setFontWeight('bold').setBackground('#eef2ff');
   }
   return sh;
@@ -461,6 +462,51 @@ function updateStatus_(id, status) {
   return { id, status };
 }
 
+function saveMemo_(id, memo) {
+  const sh = jobsSheet_();
+  const n = sh.getLastRow() - 1;
+  const idx = n < 1 ? -1 : sh.getRange(2, 1, n, 1).getDisplayValues().findIndex(r => r[0] === id);
+  if (idx < 0) throw new Error('공고를 찾을 수 없습니다: ' + id);
+  const text = String(memo || '').trim().slice(0, MAX_MEMO_CHARS);
+  // 수식으로 해석되지 않게 '=', '+'로 시작하면 앞에 따옴표를 붙인다
+  sh.getRange(idx + 2, COL_MEMO).setNumberFormat('@').setValue(/^[=+]/.test(text) ? "'" + text : text);
+  return { id, memo: text };
+}
+
+// ─── 회사 차단 ───────────────────────────────────────────────────────────────
+function blockedKeys_(cfg) {
+  return new Set(String(cfg.settings.blocked_companies || '').split('\n').map(companyKey_).filter(Boolean));
+}
+
+function blockCompany_(company, blocked) {
+  const name = String(company || '').trim();
+  const key = companyKey_(name);
+  if (!key) throw new Error('회사 이름이 없습니다.');
+  const cfg = readConfig_();
+  const list = String(cfg.settings.blocked_companies || '').split('\n').map(x => x.trim())
+    .filter(x => x && companyKey_(x) !== key);
+  if (blocked) list.push(name);
+  cfg.settings.blocked_companies = list.join('\n');
+  writeConfig_(cfg);
+  if (!blocked) releaseBlocked_(cfg);
+  log_('blockCompany', `${name} ${blocked ? '차단' : '차단 해제'}`);
+  return { blocked_companies: cfg.settings.blocked_companies };
+}
+
+/** 차단이 풀린 회사의 대기열 공고를 다시 분석 대기로 */
+function releaseBlocked_(cfg) {
+  const sh = sheet_(SHEET_RAW);
+  if (sh.getLastRow() <= 1) return;
+  const keys = blockedKeys_(cfg);
+  let count = 0;
+  sh.getRange(2, 1, sh.getLastRow() - 1, RAW_HEADERS.length).getDisplayValues().forEach((r, i) => {
+    if (r[9] !== '차단' || keys.has(companyKey_(r[3]))) return;
+    sh.getRange(i + 2, 10, 1, 3).setValues([['대기', '0', '회사 차단 해제']]);
+    count++;
+  });
+  if (count) scheduleOnce_('processQueueOnce', 30);
+}
+
 /** URL → 시트 행 번호 맵 */
 function jobRowIndex_() {
   const sh = sheet_(SHEET_JOBS);
@@ -495,7 +541,7 @@ function upsertJob_(index, rec) { // 반환: 시트 행 번호
   } else {
     const rowNo = sh.getLastRow() + 1;
     sh.getRange(rowNo, 1, 1, JOB_HEADERS.length).setNumberFormat('@')
-      .setValues([valuesA.concat(['미확인'], valuesB, [''], extra)]);
+      .setValues([valuesA.concat(['미확인'], valuesB, [''], extra, [''])]);
     index.set(url, rowNo);
     return rowNo;
   }
@@ -744,10 +790,12 @@ function analyzeQueue_(cfg, deadline) {
 
   // 대기 중인 행 + 분석 전 중복 확인
   const queue = [];
+  const blocked = blockedKeys_(cfg);
   rows.forEach((r, i) => {
     const tries = Number(r[10]) || 0;
     if (!(r[9] === '대기' || (r[9] === '오류' && tries < MAX_ATTEMPTS))) return;
     const p = { rowNo: i + 2, tries, item: rawToItem_(r) };
+    if (!index.has(normUrl_(p.item.url)) && blocked.has(companyKey_(p.item.company))) { setStatus(p, '차단', '차단한 회사'); return; }
     if (!index.has(normUrl_(p.item.url))) { // 재분석(이미 Jobs에 있는 URL)은 중복 확인 안 함
       const d = findDuplicate_(dups, p.item.company, p.item.title, p.item.url);
       if (d) { mergeDuplicate_(d, p.item); setStatus(p, '중복', `같은 공고: ${d.id} (${d.source})`); result.merged++; return; }
@@ -970,7 +1018,7 @@ function systemPrompt_(cfg) {
     "- '우대', '가능자', '소지자 우대'는 '필수'가 아니다. 'n년 이상' 요구는 필수 요건으로 본다.",
     '- rule_id는 위 목록의 ID만 사용한다. 근거(evidence)는 공고 문구를 짧게 인용해 40자 이내로 쓴다.',
     '- summary: 정확히 3개. ①회사·직무 ②주요 업무 ③자격요건·근무조건. 각 60자 이내.',
-    '- match_points: 지원자 강점이 공고 요구와 맞닿는 지점 1~4개, 구체적으로 (예: "PW/WFI 운영 경험 → 수처리 설비 운영 업무").',
+    '- match_points: 지원자 강점이 공고 요구와 맞닿는 지점 1~4개, 구체적으로 (예: "공기압축기 운영 경험 → 유틸리티 설비 운영 업무").',
     '- cautions: 제외·감점 조건 외에 주의할 점 0~3개 (예: 계약직, 연봉 정보 없음, 본문 정보 부족).',
     '- 본문이 부실하면 그 사실을 cautions에 쓰고 보수적으로 채점한다.',
     '- 공고 본문이 이미지로 첨부되면 이미지 속 글자를 읽어 본문으로 삼는다.',
