@@ -54,6 +54,7 @@ const MAX_BATCH_BODY = 7000;           // 묶음 분석 시 공고당 본문 최
 const IMAGE_TEXT_THRESHOLD = 400;      // 본문 글자가 이보다 적고 이미지가 있으면 '이미지 공고'로 보고 이미지 첨부
 const MAX_IMAGES = 3;
 const MAX_ATTEMPTS = 3;
+const ONCE_GRACE_MS = 3 * 60 * 1000;      // 1회성 예약이 이만큼 늦어지면 다시 만든다
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -633,13 +634,20 @@ function finishRun_(r, progressed) {
 function processQueueOnce() { clearOnce_('processQueueOnce'); processQueue(); }
 function runPipelineOnce() { clearOnce_('runPipelineOnce'); runDailyJobPipeline(); }
 
+/** 1회성 트리거 예약. 예정 시각이 한참 지나도록 남아 있는 예약은 죽은 것으로 보고 새로 만든다 */
 function scheduleOnce_(handler, seconds) {
   const props = PropertiesService.getScriptProperties();
   const key = 'ONCE_' + handler;
-  const existing = props.getProperty(key);
-  if (existing && ScriptApp.getProjectTriggers().some(t => t.getUniqueId() === existing)) return;
-  const t = ScriptApp.newTrigger(handler).timeBased().after(Math.max(1, seconds) * 1000).create();
+  const dueKey = key + '_DUE';
+  const triggers = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === handler);
+  const id = props.getProperty(key);
+  const alive = Date.now() < Number(props.getProperty(dueKey) || 0) + ONCE_GRACE_MS;
+  if (alive && triggers.some(t => t.getUniqueId() === id)) return;
+  triggers.forEach(t => ScriptApp.deleteTrigger(t)); // 실행이 끝났거나 멈춘 예약 정리
+  const delay = Math.max(1, seconds) * 1000;
+  const t = ScriptApp.newTrigger(handler).timeBased().after(delay).create();
   props.setProperty(key, t.getUniqueId());
+  props.setProperty(dueKey, String(Date.now() + delay));
 }
 
 function clearOnce_(handler) {
