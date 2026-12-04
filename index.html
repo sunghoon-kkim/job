@@ -59,6 +59,13 @@
         <option value="">근무지 전체</option>
         <option value="__preferred">희망 근무지만</option>
       </select>
+      <select id="size" aria-label="직원수">
+        <option value="0">직원수 전체</option>
+        <option value="50">50명 이상</option>
+        <option value="100">100명 이상</option>
+        <option value="300">300명 이상</option>
+        <option value="1000">1,000명 이상</option>
+      </select>
       <select id="statusFilter" aria-label="상태">
         <option value="">상태 전체</option>
         <option value="미확인">미확인</option>
@@ -175,13 +182,16 @@
           <span class="dday"></span>
           <span class="status-chip" hidden></span>
         </div>
-        <h3 class="job-title"><a target="_blank" rel="noopener noreferrer"></a></h3>
+        <h3 class="job-company"></h3>
+        <div class="job-title"><a target="_blank" rel="noopener noreferrer"></a></div>
+        <div class="facts"></div>
         <div class="job-meta"></div>
-        <ol class="summary"></ol>
+        <p class="top-match" hidden></p>
         <div class="penalties"></div>
         <div class="dups" hidden></div>
         <details class="more">
-          <summary>매칭 포인트 · 주의 사유</summary>
+          <summary>요약 · 매칭 포인트 · 주의 사유</summary>
+          <ol class="summary"></ol>
           <div class="detail-grid">
             <div><h4>내 강점 매칭</h4><ul class="match"></ul></div>
             <div><h4>감점 · 주의 사유</h4><ul class="reasons"></ul></div>

@@ -185,6 +185,10 @@ class Collector:
     def list(self, fx: Fetcher, target: dict, browser: bool) -> list[dict]:
         raise NotImplementedError
 
+    def company_info(self, fx: Fetcher, item: dict) -> dict | None:
+        """기업 규모 {'employees': 사원수, 'type': 기업구분}. 확인할 수 없는 사이트는 None"""
+        return None
+
     def detail(self, fx: Fetcher, item: dict, browser: bool) -> str:
         """기본: item['detail_urls'](없으면 url)를 받아 텍스트로. 이미지 URL은 item['images']에 모은다
         (본문이 통째로 이미지인 공고는 Apps Script가 이 이미지를 Gemini에 함께 보낸다)"""

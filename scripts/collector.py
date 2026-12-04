@@ -39,6 +39,7 @@ from collectors import REGISTRY, Fetcher, norm_url, resolve
 
 MAX_BODY_CHARS = 15000
 BATCH_SIZE = 5  # 한 번에 보내는 공고 수 (작을수록 요청 하나가 빨리 끝남)
+COMPANY_LOOKUP_LIMIT = 200  # 한 번 실행에서 직원수를 확인할 최대 기업 수
 log = logging.getLogger("collector")
 
 
@@ -112,6 +113,10 @@ class GasClient:
         except Exception as e:
             log.warning("시작 알림 실패 (수집은 계속): %s", e)
 
+    def companies(self, items: list[dict]) -> dict:
+        return self._call("기업 정보 전송", "POST", data=self._post({"action": "companies", "companies": items}),
+                          headers={"Content-Type": "text/plain;charset=utf-8"})
+
     def report(self, reports: list[dict]) -> dict:
         # 상태 보고는 다시 보내면 '연속 0건' 횟수가 두 번 셀 수 있어 재시도하지 않는다 (실패해도 수집에는 영향 없음)
         return self._call("상태 보고", "POST", retry=False, data=self._post({"action": "report", "reports": reports}),
@@ -130,7 +135,28 @@ class GasClient:
 
 
 # ─── 수집 ────────────────────────────────────────────────────────────────────
-def collect_target(fx: Fetcher, t: dict, settings: dict, known: set[str], limit: int) -> tuple[list[dict], dict]:
+def lookup_companies(fx: Fetcher, col, items: list[dict], done: set[str], budget: list[int]) -> list[dict]:
+    """아직 직원수를 모르는 기업만 확인한다. 이미 수집한 공고의 기업도 포함 (예전 공고에도 표시되게)"""
+    out = []
+    for it in items:
+        name = it.get("company", "")
+        if not name or name in done or budget[0] <= 0:
+            continue
+        try:
+            info = col.company_info(fx, it)
+        except Exception as e:
+            log.warning("  기업 정보 확인 실패 %s (%s)", name, e)
+            info = None
+        if info:
+            done.add(name)
+            out.append({"name": name, **info})
+        if info or it.get("company_url") or col.name == "jobkorea":
+            budget[0] -= 1
+    return out
+
+
+def collect_target(fx: Fetcher, t: dict, settings: dict, known: set[str], limit: int,
+                   companies: tuple[set[str], list[int], list[dict]] | None = None) -> tuple[list[dict], dict]:
     """반환: (보낼 공고 목록, 수집 상태 보고). 보고의 count는 필터 전 목록 건수 → Apps Script가 0건 연속을 감시"""
     col = resolve(t)
     browser = col.requires_browser or t.get("runner") == "browser"
@@ -153,6 +179,13 @@ def collect_target(fx: Fetcher, t: dict, settings: dict, known: set[str], limit:
     passed = [it for it in items if passes_prefilter(it, keywords, title_exclude)]
     fresh = [it for it in passed if norm_url(it["url"]) not in known][:limit]
     log.info("  목록 %d → 필터 통과 %d → 신규 %d", len(items), len(passed), len(fresh))
+
+    if companies is not None:
+        done, budget, found = companies
+        got = lookup_companies(fx, col, passed, done, budget)
+        found.extend(got)
+        if got:
+            log.info("  직원수 확인 %d곳", len(got))
 
     jobs = []
     for it in fresh:
@@ -245,10 +278,20 @@ def main() -> int:
         if not args.dry_run:
             gas.start()
         total, reports = 0, []
+        # 웹앱이 예전 버전이면 companies 항목이 없다 → 직원수 확인을 건너뜀
+        sized = set(state["companies"]) if "companies" in state else None
+        budget = [COMPANY_LOOKUP_LIMIT]
         try:
             for t in targets:
-                jobs, report = collect_target(fx, t, settings, known, limit)
+                found: list[dict] = []
+                jobs, report = collect_target(fx, t, settings, known, limit,
+                                              None if sized is None else (sized, budget, found))
                 reports.append(report)
+                if found and not args.dry_run:
+                    try:
+                        gas.companies(found)
+                    except Exception as e:
+                        log.warning("  기업 정보 전송 실패 (수집은 계속): %s", e)
                 if jobs:
                     total += send(gas, jobs, args.dry_run)
         finally:

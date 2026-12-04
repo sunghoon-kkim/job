@@ -31,13 +31,18 @@ const SHEET_JOBS = 'Jobs';
 const SHEET_CONFIG = 'Config';
 const SHEET_RAW = 'Raw';
 const SHEET_LOG = 'Log';
+const SHEET_COMPANY = 'Company';
+const COMPANY_HEADERS = ['기업명', '사원수', '기업구분', '확인일'];
 
 const JOB_HEADERS = ['공고ID', '수집일', '기업명', '공고명', '근무지', '근무형태', '마감일', '추천등급',
-  '적합도점수', 'AI요약', '매칭포인트', '감점/주의사유', '원본URL', '사용자상태', '출처', '분석일', '중복출처'];
+  '적합도점수', 'AI요약', '매칭포인트', '감점/주의사유', '원본URL', '사용자상태', '출처', '분석일', '중복출처',
+  '예상연봉', '요구경력', '교대여부'];
 const JOB_KEYS = ['id', 'collectedAt', 'company', 'title', 'location', 'workType', 'deadline', 'grade',
-  'score', 'summary', 'matchPoints', 'cautions', 'url', 'status', 'source', 'analyzedAt', 'duplicates'];
+  'score', 'summary', 'matchPoints', 'cautions', 'url', 'status', 'source', 'analyzedAt', 'duplicates',
+  'salary', 'career', 'shift'];
 const COL_STATUS = 14; // Jobs '사용자상태' 열 (1부터)
 const COL_DUPS = 17;   // Jobs '중복출처' 열: 같은 공고가 다른 사이트에도 있을 때 '출처|URL' 줄 목록
+const COL_EXTRA = 18;  // Jobs '예상연봉'부터 3열 (나중에 추가한 항목)
 
 const RAW_HEADERS = ['원본URL', '수집일', '출처', '기업명', '공고명', '근무지', '근무형태', '마감일',
   '본문', '분석상태', '시도횟수', '메모', '이미지'];
@@ -113,6 +118,9 @@ const ANALYSIS_SCHEMA = {
     location: { type: 'STRING', description: '근무지 (예: 경기 화성시)' },
     work_type: { type: 'STRING', description: '근무형태 요약 (예: 정규직·주간 상근, 정규직·4조2교대, 계약직)' },
     deadline: { type: 'STRING', description: 'YYYY-MM-DD, 상시채용이면 "상시", 알 수 없으면 빈 문자열' },
+    salary: { type: 'STRING', description: '공고에 적힌 연봉·급여 (예: 4,000~5,000만원, 월 300만원, 회사 내규에 따름). 적혀 있지 않으면 빈 문자열' },
+    career: { type: 'STRING', description: '요구 경력 (예: 신입, 경력 3~7년, 경력 5년 이상, 무관). 알 수 없으면 빈 문자열' },
+    shift: { type: 'STRING', description: '교대 여부 (예: 주간, 3조2교대, 4조3교대). 알 수 없으면 빈 문자열' },
     base_score: { type: 'INTEGER', description: '감점 조건을 반영하기 전 순수 적합도 0~100' },
     hard_filter_hits: {
       type: 'ARRAY',
@@ -134,7 +142,7 @@ const ANALYSIS_SCHEMA = {
     match_points: { type: 'ARRAY', items: { type: 'STRING' } },
     cautions: { type: 'ARRAY', items: { type: 'STRING' } },
   },
-  required: ['company', 'title', 'location', 'work_type', 'deadline', 'base_score',
+  required: ['company', 'title', 'location', 'work_type', 'deadline', 'salary', 'career', 'shift', 'base_score',
     'hard_filter_hits', 'penalty_hits', 'summary', 'match_points', 'cautions'],
 };
 
@@ -224,7 +232,7 @@ function doGet(e) {
     auth_(p.token);
     if (p.action === 'config') return { config: readConfig_() };
     if (p.action === 'status') return { run: runStatus_(), queue: queueStats_() }; // 진행 표시 폴링용 (가벼움)
-    if (p.action === 'urls') return { urls: Array.from(knownUrlSet_()), config: readConfig_() };
+    if (p.action === 'urls') return { urls: Array.from(knownUrlSet_()), config: readConfig_(), companies: companyRows_().map(r => r[0]) };
     const config = readConfig_();
     return {
       jobs: readJobs_(),
@@ -249,6 +257,7 @@ function doPost(e) {
         return { config: readConfig_() };
       }
       case 'ingest': return ingest_(body.jobs || [], body.source || 'collector');
+      case 'companies': return recordCompanies_(body.companies || []);
       case 'report': {           // Python 수집기의 대상별 목록 수집 결과 (0건 감시용)
         (body.reports || []).forEach(r => recordHealth_({ id: r.id, name: r.name, url: r.url }, Number(r.count) || 0, r.error || ''));
         collectorFinished_('');
@@ -386,16 +395,58 @@ function writeConfig_(cfg) {
 }
 
 // ─── Jobs 시트 ────────────────────────────────────────────────────────────────
-function readJobs_() {
+/** Jobs 시트. 예전에 만든 시트에는 나중에 추가한 열의 머리글을 채운다 (setup을 다시 실행하지 않아도 되게) */
+function jobsSheet_() {
   const sh = sheet_(SHEET_JOBS);
+  const short = JOB_HEADERS.length - sh.getMaxColumns();
+  if (short > 0) sh.insertColumnsAfter(sh.getMaxColumns(), short);
+  const head = sh.getRange(1, COL_EXTRA, 1, JOB_HEADERS.length - COL_EXTRA + 1);
+  if (!head.getDisplayValues()[0][0]) {
+    head.setValues([JOB_HEADERS.slice(COL_EXTRA - 1)]).setFontWeight('bold').setBackground('#eef2ff');
+  }
+  return sh;
+}
+
+function readJobs_() {
+  const sh = jobsSheet_();
   if (sh.getLastRow() <= 1) return [];
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, JOB_HEADERS.length).getDisplayValues();
+  const companies = new Map(companyRows_().map(r => [companyKey_(r[0]), r]));
   return rows.filter(r => r[0]).map(r => {
     const o = {};
     JOB_KEYS.forEach((k, i) => { o[k] = r[i]; });
     o.score = Number(o.score) || 0;
+    const c = companies.get(companyKey_(o.company));
+    o.employees = c ? Number(c[1]) || 0 : 0;
+    o.companyType = c ? c[2] : '';
     return o;
   });
+}
+
+// ─── Company 시트 (수집기가 확인한 기업 규모) ─────────────────────────────────
+function companyRows_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_COMPANY);
+  if (!sh || sh.getLastRow() <= 1) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, COMPANY_HEADERS.length).getDisplayValues().filter(r => r[0]);
+}
+
+function recordCompanies_(list) {
+  const sh = ensureSheet_(SpreadsheetApp.getActiveSpreadsheet(), SHEET_COMPANY, COMPANY_HEADERS);
+  const rows = new Map(companyRows_().map(r => [companyKey_(r[0]), r]));
+  const today = nowStr_();
+  let saved = 0;
+  list.forEach(c => {
+    const key = companyKey_(c.name);
+    const n = Math.round(Number(c.employees) || 0);
+    if (!key || n <= 0) return;
+    rows.set(key, [String(c.name), String(n), String(c.type || ''), today]);
+    saved++;
+  });
+  if (saved) {
+    const values = Array.from(rows.values());
+    sh.getRange(2, 1, values.length, COMPANY_HEADERS.length).setNumberFormat('@').setValues(values);
+  }
+  return { saved };
 }
 
 function updateStatus_(id, status) {
@@ -426,23 +477,25 @@ function jobRowIndex_() {
  * (사용자상태 열은 건드리지 않으므로 분석 도중 대시보드에서 바꾼 상태가 지워지지 않는다)
  */
 function upsertJob_(index, rec) { // 반환: 시트 행 번호
-  const sh = sheet_(SHEET_JOBS);
+  const sh = jobsSheet_();
   const url = normUrl_(rec.url);
   const row = index.get(url);
   const valuesA = [rec.id, rec.collectedAt, rec.company, rec.title, rec.location, rec.workType, rec.deadline,
     rec.grade, String(rec.score), rec.summary, rec.matchPoints, rec.cautions, rec.url];
   const valuesB = [rec.source, rec.analyzedAt];
+  const extra = [rec.salary, rec.career, rec.shift];
   if (row) {
     const keep = sh.getRange(row, 1, 1, 2).getDisplayValues()[0]; // 기존 ID, 수집일 유지
     valuesA[0] = keep[0] || valuesA[0];
     valuesA[1] = keep[1] || valuesA[1];
     sh.getRange(row, 1, 1, 13).setValues([valuesA]);
     sh.getRange(row, 15, 1, 2).setValues([valuesB]);
+    sh.getRange(row, COL_EXTRA, 1, extra.length).setNumberFormat('@').setValues([extra]);
     return row;
   } else {
     const rowNo = sh.getLastRow() + 1;
     sh.getRange(rowNo, 1, 1, JOB_HEADERS.length).setNumberFormat('@')
-      .setValues([valuesA.concat(['미확인'], valuesB, [''])]);
+      .setValues([valuesA.concat(['미확인'], valuesB, [''], extra)]);
     index.set(url, rowNo);
     return rowNo;
   }
@@ -518,6 +571,15 @@ function reanalyze_(ids, all) {
   if (count) scheduleOnce_('processQueueOnce', 5);
   log_('reanalyze', `${count}건 재분석 대기`);
   return { queued: count, message: `${count}건을 재분석 대기열에 넣었습니다.` };
+}
+
+/** 편집기에서 직접 실행: 추천·관심 공고 중 연봉·경력·교대 정보가 모두 빈 것만 다시 분석한다 */
+function reanalyzeRecommended() {
+  const ids = readJobs_()
+    .filter(j => j.status !== '숨김' && (j.status === '관심' || j.grade === GRADE.STRONG || j.grade === GRADE.REVIEW))
+    .filter(j => !j.salary && !j.career && !j.shift)
+    .map(j => j.id);
+  Logger.log(reanalyze_(ids, false).message);
 }
 
 function queueStats_() {
@@ -913,6 +975,7 @@ function systemPrompt_(cfg) {
     '- 본문이 부실하면 그 사실을 cautions에 쓰고 보수적으로 채점한다.',
     '- 공고 본문이 이미지로 첨부되면 이미지 속 글자를 읽어 본문으로 삼는다.',
     '- company/title/location/work_type/deadline은 공고에서 확인한 값으로 채운다.',
+    '- salary/career/shift는 공고에 적힌 내용만 옮긴다. 추정하거나 업계 평균으로 채우지 말고, 없으면 빈 문자열로 둔다.',
   ].join('\n');
 }
 
@@ -1068,6 +1131,9 @@ function buildJobRecord_(cfg, item, ai) {
     cautions: reasons.join('\n'),
     url: normUrl_(item.url),
     source: item.source,
+    salary: String(ai.salary || '').trim(),
+    career: String(ai.career || '').trim(),
+    shift: String(ai.shift || '').trim(),
     analyzedAt: nowStr_(),
   };
 }

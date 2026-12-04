@@ -17,6 +17,21 @@ class JobkoreaCollector(Collector):
         html = fx.get(target["url"], browser=browser)
         return parse_list(html, target["url"]) if html else []
 
+    def company_info(self, fx: Fetcher, item: dict) -> dict | None:
+        html = fx.get(item["url"])
+        return parse_company(html) if html else None
+
+
+# 공고 페이지에 심어진 기업 데이터 (따옴표가 \" 로 들어 있다)
+EMPLOYEES_RX = re.compile(r'\\?"employeeCount\\?":\s*(\d+)(?:,\\?"companyTypeName\\?":\\?"([^"\\]*))?')
+
+
+def parse_company(html: str) -> dict | None:
+    m = EMPLOYEES_RX.search(html)
+    if not m or not int(m.group(1)):
+        return None
+    return {"employees": int(m.group(1)), "type": m.group(2) or ""}
+
 
 REGION_RX = re.compile(r"(서울|경기|인천|부산|대구|광주|대전|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주|전남광주)\S*\s+\S+?[시군구](?=\s|$)")
 

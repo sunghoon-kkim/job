@@ -217,14 +217,16 @@
     const hideHidden = $('#hideHidden').checked && status !== '숨김';
     const hideClosed = $('#hideClosed').checked;
     const preferred = splitList(state.config?.settings?.regions ?? state.cachedRegions);
+    const minSize = Number($('#size').value) || 0;
     return jobs.filter(j => {
+      if (minSize && j.employees && j.employees < minSize) return false; // 직원수를 모르는 곳은 남긴다
       if (!ignoreTab && !inTab(j, state.tab)) return false;
       if (hideHidden && j.status === '숨김') return false;
       if (status && (j.status || STATUS_DEFAULT) !== status) return false;
       if (hideClosed) { const d = daysLeft(j.deadline); if (d !== null && d < 0) return false; }
       if (region === '__preferred') { if (!preferred.some(p => String(j.location).includes(p))) return false; }
       else if (region && regionOf(j.location) !== region) return false;
-      if (q && ![j.company, j.title, j.summary, j.location, j.matchPoints].join(' ').toLowerCase().includes(q)) return false;
+      if (q && ![j.company, j.title, j.summary, j.location, j.matchPoints, j.salary, j.career].join(' ').toLowerCase().includes(q)) return false;
       return true;
     });
   }
@@ -276,13 +278,23 @@
     a.textContent = j.title || '(제목 없음)';
     a.href = safeUrl(j.url);
 
-    const meta = $('.job-meta', node);
-    meta.append(...[
-      ['b', j.company || '기업명 미상'],
-      ['span', j.location ? `📍 ${j.location}` : ''],
-      ['span', j.workType ? `🕘 ${j.workType}` : ''],
-      ['span', j.source ? `출처 ${j.source}` : ''],
-    ].filter(x => x[1]).map(([tag, text]) => { const e = document.createElement(tag); e.textContent = text; return e; }));
+    $('.job-company', node).textContent = j.company || '기업명 미상';
+
+    // 핵심 정보: 위치·연봉은 항상 보이고, 나머지는 값이 있을 때만
+    $('.facts', node).append(...[
+      [`📍 ${j.location || '위치 정보 없음'}`, !j.location],
+      [`💰 ${j.salary || '연봉 정보 없음'}`, !j.salary],
+      [j.employees ? `👥 ${j.employees.toLocaleString('ko-KR')}명${j.companyType ? ` · ${j.companyType}` : ''}` : '👥 직원수 정보 없음', !j.employees],
+      j.career ? [`🎯 ${j.career}`] : null,
+      j.workType ? [`💼 ${j.workType}`] : null,
+      j.shift && !String(j.workType).includes(j.shift) ? [`🕘 ${j.shift}`] : null,
+    ].filter(Boolean).map(([text, none]) => {
+      const e = document.createElement('span');
+      e.className = 'fact' + (none ? ' none' : '');
+      e.textContent = text;
+      return e;
+    }));
+    $('.job-meta', node).textContent = j.source ? `출처 ${j.source}` : '';
 
     $('.summary', node).append(...lines(j.summary).map(t => li(t)));
 
@@ -314,6 +326,11 @@
     }
 
     const match = lines(j.matchPoints);
+    if (match.length) {
+      const top = $('.top-match', node);
+      top.textContent = `✓ ${match[0]}`;
+      top.hidden = false;
+    }
     $('.match', node).append(...(match.length ? match.map(t => li(t)) : [li('—')]));
     $('.reasons', node).append(...(reasons.length ? reasons.map(t => li(t)) : [li('없음')]));
 
@@ -812,19 +829,19 @@
         ],
       },
       jobs: [
-        { id: 'Jdemo1', collectedAt: `${t} 08:01`, company: '(샘플) 한빛정밀화학', title: '유틸리티 설비 엔지니어 (경력 3~6년)', location: '경기 화성시', workType: '정규직 · 주간 상근', deadline: plus(9), grade: '강력 추천', score: 88,
+        { id: 'Jdemo1', employees: 420, companyType: '중견기업', salary: '4,500~5,500만원', career: '경력 3~6년', shift: '주간', collectedAt: `${t} 08:01`, company: '(샘플) 한빛정밀화학', title: '유틸리티 설비 엔지니어 (경력 3~6년)', location: '경기 화성시', workType: '정규직 · 주간 상근', deadline: plus(9), grade: '강력 추천', score: 88,
           summary: '정밀화학 제조사의 유틸리티 파트 경력직 채용\n공조기·냉동기·보일러 운영 및 PW 설비 예방보전 담당\n경력 3년 이상, 공조냉동기계기사 우대, 주간 상근',
           matchPoints: 'PW/WFI 설비 운영 경험 → 정제수 설비 관리 업무와 직접 일치\nSPM 진동 진단 기반 예지보전 → 회전기기 PM 업무\n위험물안전관리자 경험 → 화학공장 안전 요구', cautions: '[주의] 연봉 정보가 공고에 없음', url: 'https://example.com/demo1', status: '미확인', source: '사람인 · 유틸리티/설비', duplicates: '잡코리아 · 유틸리티/설비|https://example.com/demo1-jk' },
-        { id: 'Jdemo2', collectedAt: `${t} 08:02`, company: '(샘플) 그린바이오팜', title: '공무팀 설비보전 담당자', location: '경기 평택시', workType: '정규직 · 4조2교대', deadline: plus(2), grade: '조건부/감점', score: 62,
+        { id: 'Jdemo2', employees: 35, companyType: '', salary: '', career: '경력 3년 이상', shift: '4조2교대', collectedAt: `${t} 08:02`, company: '(샘플) 그린바이오팜', title: '공무팀 설비보전 담당자', location: '경기 평택시', workType: '정규직 · 4조2교대', deadline: plus(2), grade: '조건부/감점', score: 62,
           summary: '바이오 의약품 생산공장 공무팀 신입/경력 채용\n클린룸 공조·유틸리티 설비 운영 및 보전\n4조2교대 근무, GMP 경험 우대',
           matchPoints: '제약 GMP 유틸리티 운영 경험 → 클린룸 공조 관리\nFAT·시공 관리 경험 → 설비 증설 프로젝트', cautions: '[-15] 교대근무 (2조2교대, 3조2교대, 4조3교대 등) — "4조2교대 근무"\n[-15] 제약/바이오 동종업계 수평 이동 (제약·바이오 기업의 유사 직무) — "바이오 의약품 생산"', url: 'https://example.com/demo2', status: '관심', source: '잡코리아 · 평택 설비보전' },
-        { id: 'Jdemo3', collectedAt: `${plus(-1)} 18:03`, company: '(샘플) 대한에너지솔루션', title: '플랜트 동력설비 운영 (보일러/냉동기)', location: '충남 천안시', workType: '정규직 · 주간 상근', deadline: '상시', grade: '검토 추천', score: 74,
+        { id: 'Jdemo3', employees: 120, companyType: '중소기업', salary: '회사 내규에 따름', career: '경력 2년 이상', shift: '주간', collectedAt: `${plus(-1)} 18:03`, company: '(샘플) 대한에너지솔루션', title: '플랜트 동력설비 운영 (보일러/냉동기)', location: '충남 천안시', workType: '정규직 · 주간 상근', deadline: '상시', grade: '검토 추천', score: 74,
           summary: '산업단지 열병합 플랜트의 동력설비 운영 인력 채용\n보일러·냉동기·공기압축기 운전 및 에너지 절감 개선\n경력 2년 이상, 에너지관리기사 우대',
           matchPoints: '공기압축기·냉동기·보일러 운영 경험 → 동력설비 운전\n교번·로테이션 운전 최적화 → 에너지 절감 과제', cautions: '[주의] 근무 위치가 산업단지 내 정확한 주소 미기재', url: 'https://example.com/demo3', status: '미확인', source: '사람인 · 공무/수처리' },
-        { id: 'Jdemo4', collectedAt: `${plus(-2)} 08:04`, company: '(샘플) 클린워터엔지니어링', title: '수처리 환경관리 책임자', location: '경기 안산시', workType: '정규직', deadline: plus(5), grade: '제외됨', score: 55,
+        { id: 'Jdemo4', salary: '', career: '경력 5년 이상', shift: '', collectedAt: `${plus(-2)} 08:04`, company: '(샘플) 클린워터엔지니어링', title: '수처리 환경관리 책임자', location: '경기 안산시', workType: '정규직', deadline: plus(5), grade: '제외됨', score: 55,
           summary: '폐수처리장 운영 책임자 채용\n방류수 수질 관리 및 인허가 대응\n수질환경기사 필수, 경력 5년 이상',
           matchPoints: '수처리 설비 운영 경험', cautions: '[제외] 대기/수질/폐기물 환경기사 자격증이 \'필수\'인 공고 (우대사항이면 해당 없음) — "수질환경기사 필수"', url: 'https://example.com/demo4', status: '미확인', source: '사람인 · 공무/수처리' },
-        { id: 'Jdemo5', collectedAt: `${plus(-3)} 08:04`, company: '(샘플) 미래반도체소재', title: 'Facility 인프라 엔지니어 (UT)', location: '경기 오산시', workType: '정규직 · 주간 상근', deadline: plus(14), grade: '강력 추천', score: 84,
+        { id: 'Jdemo5', employees: 1500, companyType: '', salary: '5,000만원 이상', career: '경력 4년 이상', shift: '주간', collectedAt: `${plus(-3)} 08:04`, company: '(샘플) 미래반도체소재', title: 'Facility 인프라 엔지니어 (UT)', location: '경기 오산시', workType: '정규직 · 주간 상근', deadline: plus(14), grade: '강력 추천', score: 84,
           summary: '반도체 소재 공장 Facility(UT) 인프라 담당 경력 채용\nN2·CDA·PCW·공조 시스템 운영 및 개선\n경력 3~8년, 설비 진단 경험 우대',
           matchPoints: '질소발생장치(PSA)·압축공기 운영 → N2/CDA 시스템\n데이터 트렌드 분석 예지보전 → 설비 진단 우대사항', cautions: '', url: 'https://example.com/demo5', status: '지원완료', source: '삼성 채용' },
       ],
@@ -843,7 +860,7 @@
   // ── 이벤트 연결 ───────────────────────────────────────────────────────────
   function bind() {
     $$('#tabs button').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; saveView(); render(); }));
-    ['#search', '#sort', '#region', '#statusFilter', '#hideHidden', '#hideClosed'].forEach(sel => {
+    ['#search', '#sort', '#region', '#size', '#statusFilter', '#hideHidden', '#hideClosed'].forEach(sel => {
       $(sel).addEventListener(sel === '#search' ? 'input' : 'change', () => { saveView(); render(); });
     });
     $('#btnRefresh').addEventListener('click', () => load());
@@ -863,7 +880,7 @@
 
   function saveView() {
     localStorage.setItem(LS_VIEW, JSON.stringify({
-      tab: state.tab, sort: $('#sort').value, hideHidden: $('#hideHidden').checked, hideClosed: $('#hideClosed').checked,
+      tab: state.tab, sort: $('#sort').value, size: $('#size').value, hideHidden: $('#hideHidden').checked, hideClosed: $('#hideClosed').checked,
     }));
   }
   function restoreView() {
@@ -871,6 +888,7 @@
       const v = JSON.parse(localStorage.getItem(LS_VIEW) || '{}');
       if (v.tab) state.tab = v.tab;
       if (v.sort) $('#sort').value = v.sort;
+      if (v.size) $('#size').value = v.size;
       if (typeof v.hideHidden === 'boolean') $('#hideHidden').checked = v.hideHidden;
       if (typeof v.hideClosed === 'boolean') $('#hideClosed').checked = v.hideClosed;
     } catch { /* 무시 */ }
