@@ -54,6 +54,7 @@ const MAX_BATCH_BODY = 7000;           // 묶음 분석 시 공고당 본문 최
 const IMAGE_TEXT_THRESHOLD = 400;      // 본문 글자가 이보다 적고 이미지가 있으면 '이미지 공고'로 보고 이미지 첨부
 const MAX_IMAGES = 3;
 const MAX_ATTEMPTS = 3;
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const SETTING_DEFS = [
@@ -77,7 +78,7 @@ const SETTING_DEFS = [
   ['health_zero_runs', '목록 0건이 몇 번 연속되면 경고할지', '3', 'ops'],
   ['batch_size', '한 번의 AI 호출로 분석할 공고 수 (1~5, 1이면 1건씩)', '3', 'ops'],
   ['max_per_target', '수집 대상당 최대 신규 공고 수', '20', 'ops'],
-  ['gemini_model', 'Gemini 모델', 'gemini-2.5-flash', 'ops'],
+  ['gemini_model', 'Gemini 모델', DEFAULT_MODEL, 'ops'],
 ];
 
 const DEFAULT_HARD_RULES = [
@@ -706,9 +707,8 @@ function analyzeQueue_(cfg, deadline) {
   });
   if (cur.length) groups.push(cur);
 
-  let stop = false;
   for (const g of groups) {
-    if (stop || Date.now() > deadline) { result.remaining += g.length; continue; }
+    if (Date.now() > deadline) { result.remaining += g.length; continue; }
     const wait = interval - (Date.now() - lastCall);
     if (wait > 0) Utilities.sleep(wait);
     lastCall = Date.now();
@@ -718,13 +718,14 @@ function analyzeQueue_(cfg, deadline) {
       results = g.length === 1 ? [analyzeWithGemini_(cfg, g[0].item)] : analyzeBatch_(cfg, g.map(p => p.item));
     } catch (err) {
       const msg = String(err && err.message || err);
+      // 키·모델 설정 문제는 모든 공고가 똑같이 실패한다 → 시도 횟수를 쓰지 않고 바로 중단 (공고는 대기 상태 유지)
+      if (/Gemini 404|GEMINI_API_KEY|API key not valid|PERMISSION_DENIED/i.test(msg)) throw new Error('Gemini 설정 오류: ' + msg);
       if (!loggedErrors.has(msg)) { loggedErrors.add(msg); log_('analyze 오류', `${g.map(p => p.item.title).join(' / ').slice(0, 120)} → ${msg.slice(0, 500)}`); }
       g.forEach(p => {
         setStatus(p, '오류', msg);
         result.failed++;
         if (p.tries + 1 < MAX_ATTEMPTS) result.remaining++; else result.gaveUp++;
       });
-      if (/GEMINI_API_KEY|API key not valid|PERMISSION_DENIED/i.test(msg)) stop = true; // 설정 문제면 중단
       processed += g.length;
       progress();
       continue;
@@ -760,6 +761,23 @@ function analyzeQueue_(cfg, deadline) {
     progress();
   }
   return result;
+}
+
+/** 편집기에서 직접 실행: 분석에 실패한 공고를 모두 다시 대기로 돌리고 분석을 예약한다 */
+function retryFailed() {
+  const sh = sheet_(SHEET_RAW);
+  let count = 0;
+  if (sh.getLastRow() > 1) {
+    const range = sh.getRange(2, 10, sh.getLastRow() - 1, 3);
+    const vals = range.getDisplayValues().map(r => {
+      if (r[0] !== '오류') return r;
+      count++;
+      return ['대기', '0', '실패 건 재시도'];
+    });
+    if (count) range.setValues(vals);
+  }
+  if (count) scheduleOnce_('processQueueOnce', 5);
+  log_('retryFailed', `${count}건 재분석 대기`);
 }
 
 function rawToItem_(r) {
@@ -905,6 +923,12 @@ function itemPrompt_(item, maxBody) {
   ].join('\n');
 }
 
+/** 설정의 모델명. 비었거나 지원이 끝난 2.5 Flash가 남아 있으면 기본 모델로 바꿔 쓴다 */
+function modelName_(cfg) {
+  const m = String(cfg.settings.gemini_model || '').trim();
+  return !m || m === 'gemini-2.5-flash' ? DEFAULT_MODEL : m;
+}
+
 /** 공고 1건 분석 (본문이 이미지면 이미지도 첨부) */
 function analyzeWithGemini_(cfg, item) {
   const parts = [{ text: itemPrompt_(item, MAX_PROMPT_BODY) }];
@@ -912,7 +936,7 @@ function analyzeWithGemini_(cfg, item) {
     const imgs = fetchImageParts_(item.images, item.url);
     if (imgs.length) parts.push({ text: `[공고 본문 이미지 ${imgs.length}장 첨부]` }, ...imgs);
   }
-  return callGemini_(cfg.settings.gemini_model || 'gemini-2.5-flash', systemPrompt_(cfg), parts, ANALYSIS_SCHEMA, 512);
+  return callGemini_(modelName_(cfg), systemPrompt_(cfg), parts, ANALYSIS_SCHEMA, 512);
 }
 
 /** 공고 여러 건을 한 번에 분석. 반환 배열은 items와 같은 순서 (빠진 건은 undefined) */
@@ -921,7 +945,7 @@ function analyzeBatch_(cfg, items) {
     `- 아래 공고 ${items.length}건을 서로 섞지 말고 각각 독립적으로 평가한다.\n` +
     '- results 배열에 공고마다 하나씩, index에 공고 번호(#1, #2 …의 숫자)를 넣는다.';
   const user = items.map((it, i) => `===== 공고 #${i + 1} =====\n${itemPrompt_(it, MAX_BATCH_BODY)}`).join('\n\n');
-  const out = callGemini_(cfg.settings.gemini_model || 'gemini-2.5-flash', system, [{ text: user }], BATCH_SCHEMA, 1024);
+  const out = callGemini_(modelName_(cfg), system, [{ text: user }], BATCH_SCHEMA, 1024);
   const arr = [];
   (out.results || []).forEach(r => {
     const i = Number(r.index) - 1;
@@ -959,7 +983,8 @@ function callGemini_(model, system, parts, schema, thinkingBudget) {
       temperature: 0.2,
       responseMimeType: 'application/json',
       responseSchema: schema,
-      thinkingConfig: { thinkingBudget: thinkingBudget || 512 },
+      // 2.x는 thinkingBudget, 3.x 이후는 thinkingLevel
+      thinkingConfig: /^gemini-2\./.test(model) ? { thinkingBudget: thinkingBudget || 512 } : { thinkingLevel: 'low' },
     },
   };
 

@@ -772,7 +772,7 @@
           regions: '화성, 평택, 수원, 안산, 오산, 천안, 아산',
           title_exclude: '아르바이트, 사무보조, 간호사, 고객응대, 수납, 텔레마케팅',
           strong_threshold: '80', review_threshold: '60', min_score: '40', max_per_target: '20',
-          gemini_model: 'gemini-2.5-flash',
+          gemini_model: 'gemini-3.5-flash-lite',
           notify_email: 'tntjd7007@hanmail.net', notify_grades: '강력 추천', dashboard_url: '',
           health_zero_runs: '3', batch_size: '3',
         },
