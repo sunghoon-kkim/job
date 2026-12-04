@@ -71,9 +71,8 @@
         <option value="미확인">미확인</option>
         <option value="관심">관심</option>
         <option value="지원완료">지원완료</option>
-        <option value="숨김">숨김</option>
+        <option value="숨김">내가 제외</option>
       </select>
-      <label class="toggle"><input id="hideHidden" type="checkbox" checked /> <span>숨김 공고 제외</span></label>
       <label class="toggle"><input id="hideClosed" type="checkbox" /> <span>마감 지난 공고 제외</span></label>
     </section>
 
@@ -201,7 +200,7 @@
       <div class="job-actions">
         <button class="act" data-status="관심" title="관심">☆ 관심</button>
         <button class="act" data-status="지원완료" title="지원 완료">✓ 지원</button>
-        <button class="act" data-status="숨김" title="숨기기">숨김</button>
+        <button class="act exclude" data-status="숨김" title="추천 목록에서 빼기">✕ 제외</button>
         <button class="act subtle" data-reanalyze title="현재 조건으로 다시 분석">재분석</button>
       </div>
     </article>

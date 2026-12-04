@@ -205,23 +205,25 @@
     $('#empty').hidden = list.length > 0;
   }
 
+  const statusLabel = s => (s === '숨김' ? '제외' : s);
+
   function inTab(j, tab) {
-    if (tab === 'all') return j.grade !== '제외됨';
-    return j.grade === tab;
+    // 직접 제외한 공고(상태 '숨김')는 등급과 상관없이 '제외된 공고' 탭에만 보인다
+    const excluded = j.grade === '제외됨' || j.status === '숨김';
+    if (tab === '제외됨') return excluded;
+    return !excluded && (tab === 'all' || j.grade === tab);
   }
 
   function applyFilters(jobs, { ignoreTab = false } = {}) {
     const q = $('#search').value.trim().toLowerCase();
     const region = $('#region').value;
     const status = $('#statusFilter').value;
-    const hideHidden = $('#hideHidden').checked && status !== '숨김';
     const hideClosed = $('#hideClosed').checked;
     const preferred = splitList(state.config?.settings?.regions ?? state.cachedRegions);
     const minSize = Number($('#size').value) || 0;
     return jobs.filter(j => {
       if (minSize && j.employees && j.employees < minSize) return false; // 직원수를 모르는 곳은 남긴다
       if (!ignoreTab && !inTab(j, state.tab)) return false;
-      if (hideHidden && j.status === '숨김') return false;
       if (status && (j.status || STATUS_DEFAULT) !== status) return false;
       if (hideClosed) { const d = daysLeft(j.deadline); if (d !== null && d < 0) return false; }
       if (region === '__preferred') { if (!preferred.some(p => String(j.location).includes(p))) return false; }
@@ -270,7 +272,7 @@
 
     if (j.status && j.status !== STATUS_DEFAULT) {
       const chip = $('.status-chip', node);
-      chip.textContent = j.status;
+      chip.textContent = statusLabel(j.status);
       chip.hidden = false;
     }
 
@@ -336,6 +338,7 @@
 
     $$('.act[data-status]', node).forEach(btn => {
       btn.classList.toggle('on', j.status === btn.dataset.status);
+      if (btn.dataset.status === '숨김' && j.status === '숨김') btn.textContent = '↩ 되돌리기';
       btn.addEventListener('click', () => setStatus(j, j.status === btn.dataset.status ? STATUS_DEFAULT : btn.dataset.status));
     });
     $('.act[data-reanalyze]', node).addEventListener('click', () => reanalyze([j.id]));
@@ -351,7 +354,7 @@
     render();
     try {
       await apiPost('updateStatus', { id: job.id, status });
-      toast(`'${job.title}' → ${status}`);
+      toast(`'${job.title}' → ${statusLabel(status)}`);
     } catch (err) {
       job.status = prev;
       render();
@@ -860,7 +863,7 @@
   // ── 이벤트 연결 ───────────────────────────────────────────────────────────
   function bind() {
     $$('#tabs button').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; saveView(); render(); }));
-    ['#search', '#sort', '#region', '#size', '#statusFilter', '#hideHidden', '#hideClosed'].forEach(sel => {
+    ['#search', '#sort', '#region', '#size', '#statusFilter', '#hideClosed'].forEach(sel => {
       $(sel).addEventListener(sel === '#search' ? 'input' : 'change', () => { saveView(); render(); });
     });
     $('#btnRefresh').addEventListener('click', () => load());
@@ -880,7 +883,7 @@
 
   function saveView() {
     localStorage.setItem(LS_VIEW, JSON.stringify({
-      tab: state.tab, sort: $('#sort').value, size: $('#size').value, hideHidden: $('#hideHidden').checked, hideClosed: $('#hideClosed').checked,
+      tab: state.tab, sort: $('#sort').value, size: $('#size').value, hideClosed: $('#hideClosed').checked,
     }));
   }
   function restoreView() {
@@ -889,7 +892,6 @@
       if (v.tab) state.tab = v.tab;
       if (v.sort) $('#sort').value = v.sort;
       if (v.size) $('#size').value = v.size;
-      if (typeof v.hideHidden === 'boolean') $('#hideHidden').checked = v.hideHidden;
       if (typeof v.hideClosed === 'boolean') $('#hideClosed').checked = v.hideClosed;
     } catch { /* 무시 */ }
   }
